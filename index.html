@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화학구조 편집기 · 물성 검색 | ChemDraw 스타일 웹 툴</title>
+<meta name="description" content="웹에서 화학구조를 그리고, 화합물 이름·약어·SMILES로 검색해 PubChem 물성(분자량, XLogP, TPSA, 끓는점 등)을 바로 확인하는 무료 도구입니다.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">🧪</span>
+      <div>
+        <h1>화학구조 편집기 · 물성 검색</h1>
+        <p>ChemDraw 스타일로 그리고, 이름·약어·SMILES로 찾고, PubChem 물성까지 한 화면에서</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">PubChem 실시간 연동</span>
+      <span class="badge gray">Ketcher 에디터</span>
+      <span class="badge gray">내장 사전 <b id="dbCount">0</b>종</span>
+    </div>
+  </header>
+
+  <div id="envNotice" class="notice hidden"></div>
+
+  <section class="card search-card">
+    <form id="searchForm" class="search-row" autocomplete="off">
+      <input id="q" list="compoundList" type="search"
+             placeholder="화합물 이름 · 약어 · CAS · SMILES  (예: 아스피린, PGMEA, 108-65-6, CC(=O)Oc1ccccc1C(=O)O)"
+             aria-label="화합물 검색">
+      <button class="btn primary" type="submit">검색</button>
+    </form>
+    <div class="chips" id="quickChips"><span class="label">빠른 예제</span></div>
+    <div class="status" id="searchStatus"></div>
+    <div class="candidates hidden" id="candidates"></div>
+  </section>
+
+  <main class="grid">
+    <section class="card editor-card">
+      <div class="card-head">
+        <h2>구조 편집기</h2>
+        <div class="tools">
+          <button class="btn sm" id="btnClear" title="캔버스를 비웁니다">초기화</button>
+          <button class="btn sm" id="btnUndo" title="되돌리기 (Ctrl+Z)">↩ 되돌리기</button>
+          <button class="btn sm" id="btnRedo" title="다시 실행 (Ctrl+Shift+Z)">↪ 다시 실행</button>
+          <button class="btn sm" id="btnImport" title="SMILES · MOL 파일/텍스트 가져오기">가져오기</button>
+          <button class="btn sm" id="btnExport" title="SMILES · MOL · 이미지 내보내기">내보내기</button>
+          <button class="btn sm hide-sm" id="btnExportSmiles" title="현재 구조의 SMILES 복사">SMILES 복사</button>
+          <button class="btn sm hide-sm" id="btnExportMol" title="현재 구조의 MOL 파일 복사">MOL 복사</button>
+          <button class="btn sm hide-sm" id="btnPng" title="PNG 이미지로 저장">PNG 저장</button>
+          <button class="btn sm hide-sm" id="btnSvg" title="SVG 벡터로 저장">SVG 저장</button>
+          <button class="btn sm" id="btnLookup" title="캔버스 구조로 물성 조회">물성 조회</button>
+        </div>
+      </div>
+      <div class="editor-host" id="editorHost">
+        <div class="placeholder" id="editorPlaceholder">
+          <div class="ph-icon">✏️</div>
+          <h3>구조 편집기를 불러오세요</h3>
+          <p>결합·고리·원소 팔레트가 있는 ChemDraw 스타일 편집기입니다.<br>처음 한 번만 내려받고, 이후에는 캐시되어 빠르게 열립니다.</p>
+          <button class="btn primary" id="btnLoadEditor">구조 편집기 열기</button>
+          <p class="ph-note" id="phNote">최초 1회 약 9MB 내려받습니다 · 검색과 물성 조회는 지금 바로 사용할 수 있습니다</p>
+        </div>
+      </div>
+      <div class="editor-foot">
+        <span>결합·고리 템플릿·원소는 편집기 왼쪽/아래 팔레트에서 선택하세요 · 지우개는 왼쪽 팔레트 3번째 도구</span>
+        <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 실행취소 · <kbd>Del</kbd> 선택 삭제 · 결합 종류는 결합 버튼 모서리 삼각형에서 변경</span>
+      </div>
+    </section>
+
+    <aside class="card info-card">
+      <div class="card-head">
+        <h2>물성 정보</h2>
+        <span class="sub" id="infoSource"></span>
+      </div>
+      <div class="info-body" id="infoBody">
+        <div class="empty">
+          <span class="big">🔍</span>
+          화합물 이름 · 약어 · SMILES로 검색하거나<br>편집기에 구조를 그리면 물성이 자동으로 표시됩니다.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="card help-card">
+    <div class="card-head"><h2>사용 안내 · 지원 기능</h2></div>
+    <div class="help-grid">
+      <div>
+        <h4>① 구조 그리기</h4>
+        <ul>
+          <li>단일·이중·삼중·<b>쐐기(입체) 결합</b> — 결합 버튼 모서리의 작은 삼각형을 누르면 결합 종류 메뉴가 열립니다</li>
+          <li>벤젠·사이클로헥산·피리딘 등 <b>고리 템플릿</b>, 원소(C·N·O·S·P·F·Cl·Br·I 등) 팔레트</li>
+          <li>지우개, 실행취소/다시 실행, 캔버스 초기화</li>
+          <li><b>작용기·염·아미노산</b>은 편집기 상단의 <b>템플릿 라이브러리</b>(격자 아이콘)에서 골라 배치</li>
+          <li>구조를 고치면 물성이 <b>자동으로 다시 조회</b>됩니다</li>
+        </ul>
+      </div>
+      <div>
+        <h4>② 이름·약어로 찾기</h4>
+        <ul>
+          <li>한국어 이름: 아스피린, 톨루엔, 아세트산에틸 …</li>
+          <li>공정·실험실 약어: <code>PGMEA</code> <code>PGME</code> <code>NMP</code> <code>TMAH</code> <code>HMDS</code> <code>IPA</code> <code>DMSO</code> <code>DMF</code> <code>THF</code> <code>EL</code> <code>GBL</code> <code>PC</code> <code>EC</code> <code>DMC</code> <code>DCM</code> <code>ACN</code> <code>TEA</code> <code>EDTA</code> <code>TEOS</code> …</li>
+          <li>CAS 번호·영어 이름·SMILES도 그대로 입력 가능</li>
+          <li>사전에 없는 이름은 <b>PubChem 이름 검색</b>으로 자동 조회</li>
+        </ul>
+      </div>
+      <div>
+        <h4>③ 물성 확인 · 내보내기</h4>
+        <ul>
+          <li>분자식·분자량·XLogP·TPSA·HBD/HBA·회전결합·InChIKey</li>
+          <li>끓는점·녹는점·밀도·인화점·증기압 (PubChem 실험값)</li>
+          <li>SMILES/MOL 복사·가져오기, <b>PNG/SVG 저장</b></li>
+          <li>결과는 PubChem 상세 페이지로 바로 연결</li>
+        </ul>
+      </div>
+      <div>
+        <h4>출처 · 라이선스</h4>
+        <ul>
+          <li>물성 데이터: <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank" rel="noopener">PubChem</a> PUG REST / PUG View</li>
+          <li>구조 편집기: <a href="https://github.com/epam/ketcher" target="_blank" rel="noopener">Ketcher</a> (EPAM, Apache-2.0)</li>
+          <li>화합물 사전: PubChem에서 검증해 생성한 내장 데이터</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">이 페이지는 정적 HTML/JS로 동작하며, GitHub Pages 등 정적 호스팅에 그대로 올릴 수 있습니다.</p>
+</div>
+
+<datalist id="compoundList"></datalist>
+<div class="toasts" id="toasts"></div>
+
+<script src="data/compounds.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
