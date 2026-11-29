@@ -3,8 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>화학구조 편집기 · 물성 검색 | 화합물 이름·약어·CAS·SMILES 검색</title>
-<meta name="description" content="웹에서 화학구조를 ChemDraw처럼 그리고(ACS Document 1996 흑백 스타일), 화학물질 이름·공정 약어·CAS 번호·SMILES로 검색해 PubChem 물성(분자량, XLogP, TPSA, 끓는점, 밀도, 인화점 등)을 바로 확인하는 무료 도구입니다. 설치 없이 브라우저에서 바로 사용하세요.">
+<title>Free Online Chemical Structure Editor · 무료 화학구조 편집기 (ACS 1996 · SMILES/Molfile)</title>
+<meta name="description" content="Draw chemical structures online like ChemDraw (ACS Document 1996 black & white) — no install, free. Search compounds by name, abbreviation, CAS number or SMILES and see PubChem properties instantly. ACS Document 1996 스타일 무료 웹 화학구조 편집기 — SMILES·Molfile 가져오기/내보내기, PNG/SVG 저장, 분자량·끓는점·밀도·인화점 등 물성 조회.">
+<meta name="keywords" content="chemical structure editor, free online chemical drawing, ChemDraw online, ACS Document 1996, draw chemical structure, SMILES editor, Molfile, molecular editor, chemistry drawing tool, PubChem properties, 화학구조 편집기, 화학구조식 그리기, 분자구조 편집기, 켐드로우 대체, 화학물질 물성 검색, CAS 번호 검색, 분자량 계산">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="author" content="Chem Editor">
+<link rel="canonical" href="https://mkkplus1-star.github.io/chem-editor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="화학구조 편집기 · 물성 검색 (Chem Editor)">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Free Online Chemical Structure Editor · 무료 화학구조 편집기 (ACS 1996)">
+<meta property="og:description" content="ChemDraw처럼 화학구조를 그리고, 이름·약어·CAS·SMILES로 검색해 PubChem 물성까지 한 화면에서. SMILES/Molfile 가져오기·PNG/SVG 저장. 설치 없이 무료.">
+<meta property="og:url" content="https://mkkplus1-star.github.io/chem-editor/">
+<meta property="og:image" content="https://mkkplus1-star.github.io/chem-editor/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Online Chemical Structure Editor — 아스피린 구조를 그린 화면과 ACS Document 1996 스타일 안내">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free Online Chemical Structure Editor · 무료 화학구조 편집기">
+<meta name="twitter:description" content="ChemDraw 스타일 화학구조 편집기 + PubChem 물성 검색. SMILES·Molfile 지원, 설치 없이 브라우저에서 무료로.">
+<meta name="twitter:image" content="https://mkkplus1-star.github.io/chem-editor/og-image.png">
+<meta name="twitter:image:alt" content="화학구조 편집기 미리보기 — 아스피린 구조">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3E%E2%9A%97%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "화학구조 편집기 · 물성 검색 (Free Online Chemical Structure Editor)",
+  "alternateName": ["Free Online Chemical Structure Editor", "Chem Editor", "무료 화학구조 편집기"],
+  "url": "https://mkkplus1-star.github.io/chem-editor/",
+  "description": "브라우저에서 ChemDraw처럼 화학구조를 그리는 무료 웹 화학구조 편집기. ACS Document 1996 흑백 스타일, SMILES·Molfile 가져오기/내보내기, PNG/SVG 저장을 지원하고 화합물 이름·공정 약어·CAS 번호·SMILES로 검색해 PubChem 물성(분자량, XLogP, TPSA, 끓는점, 밀도, 인화점)을 바로 확인할 수 있습니다.",
+  "inLanguage": ["ko-KR", "en"],
+  "applicationCategory": "ScienceApplication",
+  "applicationSubCategory": "Chemistry structure drawing & property lookup",
+  "operatingSystem": "웹 브라우저 (Windows, macOS, Linux, Android, iOS)",
+  "browserRequirements": "HTML5·JavaScript를 지원하는 최신 브라우저 (WebAssembly 권장)",
+  "isAccessibleForFree": true,
+  "isFamilyFriendly": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "KRW",
+    "availability": "https://schema.org/InStock"
+  },
+  "image": "https://mkkplus1-star.github.io/chem-editor/og-image.png",
+  "screenshot": "https://mkkplus1-star.github.io/chem-editor/screenshots/preview-desktop.png",
+  "featureList": [
+    "ChemDraw 스타일 화학구조 그리기 (ACS Document 1996 흑백 스타일)",
+    "SMILES · Molfile 가져오기/내보내기",
+    "PNG(600dpi) · SVG 내보내기",
+    "화합물 이름 · 공정 약어 · CAS 번호 · SMILES 검색",
+    "PubChem 물성 조회 (분자량, XLogP, TPSA, 끓는점, 밀도, 인화점, 증기압)",
+    "설치 없이 브라우저에서 무료 사용"
+  ],
+  "softwareHelp": { "@type": "CreativeWork", "name": "사용 안내 · 지원 기능", "url": "https://mkkplus1-star.github.io/chem-editor/#help" },
+  "keywords": "chemical structure editor, ChemDraw online, ACS Document 1996, SMILES, Molfile, 화학구조 편집기, 화학구조식, PubChem",
+  "creator": { "@type": "Organization", "name": "케미테크 노트", "url": "https://blog.naver.com/chemtechnote" }
+}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -101,7 +159,7 @@
     <div class="tips-note">출력은 ACS Document 1996 기준(흑백·Arial 10pt·결합 14.4pt·선 0.6pt)으로 캔버스와 <b>PNG/SVG 내보내기</b>에 동일하게 적용됩니다.</div>
   </section>
 
-  <section class="card help-card">
+  <section class="card help-card" id="help">
     <div class="card-head"><h2>사용 안내 · 지원 기능</h2></div>
     <div class="help-grid">
       <div>

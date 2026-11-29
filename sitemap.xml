@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://mkkplus1-star.github.io/chem-editor/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://mkkplus1-star.github.io/chem-editor/?q=PGMEA</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mkkplus1-star.github.io/chem-editor/og-image.png</image:loc>
+      <image:title>Free Online Chemical Structure Editor · 무료 화학구조 편집기 (ACS 1996)</image:title>
+      <image:caption>ChemDraw 스타일 화학구조 편집기와 PubChem 물성 검색 — SMILES·Molfile 지원, 설치 없이 무료</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mkkplus1-star.github.io/chem-editor/screenshots/preview-desktop.png</image:loc>
+      <image:title>화학구조 편집기 화면</image:title>
+      <image:caption>ACS Document 1996 흑백 스타일 구조 편집기와 물성 정보 패널</image:caption>
+    </image:image>
   </url>
 </urlset>

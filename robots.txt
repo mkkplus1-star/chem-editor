@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
+# 검색엔진 사이트맵
 Sitemap: https://mkkplus1-star.github.io/chem-editor/sitemap.xml
