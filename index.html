@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>화학구조 편집기 · 물성 검색 | ChemDraw 스타일 웹 툴</title>
-<meta name="description" content="웹에서 화학구조를 그리고, 화합물 이름·약어·SMILES로 검색해 PubChem 물성(분자량, XLogP, TPSA, 끓는점 등)을 바로 확인하는 무료 도구입니다.">
+<title>화학구조 편집기 · 물성 검색 | 화합물 이름·약어·CAS·SMILES 검색</title>
+<meta name="description" content="웹에서 화학구조를 ChemDraw처럼 그리고(ACS Document 1996 흑백 스타일), 화학물질 이름·공정 약어·CAS 번호·SMILES로 검색해 PubChem 물성(분자량, XLogP, TPSA, 끓는점, 밀도, 인화점 등)을 바로 확인하는 무료 도구입니다. 설치 없이 브라우저에서 바로 사용하세요.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
     </div>
     <div class="badges">
       <span class="badge">PubChem 실시간 연동</span>
-      <span class="badge gray">Ketcher 에디터</span>
+      <span class="badge gray">ACS 1996 흑백 스타일</span>
       <span class="badge gray">내장 사전 <b id="dbCount">0</b>종</span>
     </div>
   </header>
@@ -42,7 +42,7 @@
   <main class="grid">
     <section class="card editor-card">
       <div class="card-head">
-        <h2>구조 편집기</h2>
+        <h2>구조 편집기 <span class="style-tag">ACS Document 1996 · 흑백</span></h2>
         <div class="tools">
           <button class="btn sm" id="btnClear" title="캔버스를 비웁니다">초기화</button>
           <button class="btn sm" id="btnUndo" title="되돌리기 (Ctrl+Z)">↩ 되돌리기</button>
@@ -66,8 +66,8 @@
         </div>
       </div>
       <div class="editor-foot">
-        <span>결합·고리 템플릿·원소는 편집기 왼쪽/아래 팔레트에서 선택하세요 · 지우개는 왼쪽 팔레트 3번째 도구</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 실행취소 · <kbd>Del</kbd> 선택 삭제 · 결합 종류는 결합 버튼 모서리 삼각형에서 변경</span>
+        <span>결합·고리 템플릿·원소는 편집기 왼쪽/아래 팔레트에서 선택하세요 · <b>기본 도구는 단일 결합</b>이라 캔버스 클릭만으로 결합이 그려집니다</span>
+        <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 실행취소 · <kbd>Del</kbd> 삭제 · 결합 종류는 결합 버튼 모서리 삼각형에서 변경</span>
       </div>
     </section>
 
@@ -85,13 +85,30 @@
     </aside>
   </main>
 
+  <section class="card tips-card">
+    <div class="card-head">
+      <h2>ChemDraw처럼 그리기 <span class="sub">마우스·단축키</span></h2>
+      <span class="sub">기본 도구 = 단일 결합 · 각도 15° 자동 스냅</span>
+    </div>
+    <div class="tips-grid">
+      <div class="tip"><span class="tip-k">클릭</span><p>빈 곳을 클릭하면 <b>단일 결합</b>이 바로 그려집니다. 원자 위를 클릭하면 그 원자에서 결합이 이어집니다.</p></div>
+      <div class="tip"><span class="tip-k">드래그</span><p>누른 채 끌면 <b>시작점→끝점 방향</b>으로 결합이 그려집니다. 각도는 <b>15° 단위</b>로 자동 스냅됩니다.</p></div>
+      <div class="tip"><span class="tip-k">결합 위 클릭</span><p>이미 그린 결합을 클릭하면 <b>단일 → 이중 → 삼중 → 단일</b> 순서로 결합 차수가 바뀝니다.</p></div>
+      <div class="tip"><span class="tip-k">이중·삼중·웨지</span><p>왼쪽 결합 버튼 <b>모서리 삼각형</b>에서 결합 종류를 고른 뒤 클릭·드래그하면 그 종류로 그려집니다.</p></div>
+      <div class="tip"><span class="tip-k"><kbd>1</kbd> <kbd>Esc</kbd> <kbd>Del</kbd></span><p><kbd>1</kbd> 단일 결합 도구 · <kbd>Esc</kbd> 선택 도구 · <kbd>Del</kbd> 선택한 결합/원자 삭제 · <kbd>Ctrl</kbd>+<kbd>Del</kbd> 전체 지우기</p></div>
+      <div class="tip"><span class="tip-k">원소 <kbd>C</kbd> <kbd>N</kbd> <kbd>O</kbd> …</span><p><kbd>C</kbd> <kbd>N</kbd> <kbd>O</kbd> <kbd>S</kbd> <kbd>P</kbd> <kbd>F</kbd> <kbd>L</kbd>(Cl) <kbd>B</kbd>(Br) <kbd>I</kbd> · <kbd>T</kbd> 벤젠 · <kbd>Shift</kbd>+<kbd>T</kbd> 구조 라이브러리</p></div>
+    </div>
+    <div class="tips-note">출력은 ACS Document 1996 기준(흑백·Arial 10pt·결합 14.4pt·선 0.6pt)으로 캔버스와 <b>PNG/SVG 내보내기</b>에 동일하게 적용됩니다.</div>
+  </section>
+
   <section class="card help-card">
     <div class="card-head"><h2>사용 안내 · 지원 기능</h2></div>
     <div class="help-grid">
       <div>
         <h4>① 구조 그리기</h4>
         <ul>
-          <li>단일·이중·삼중·<b>쐐기(입체) 결합</b> — 결합 버튼 모서리의 작은 삼각형을 누르면 결합 종류 메뉴가 열립니다</li>
+          <li>기본 도구가 <b>단일 결합</b>이라 캔버스 <b>클릭=결합</b>, <b>드래그=방향 지정</b>(15° 스냅)</li>
+          <li>결합을 클릭하면 <b>단일→이중→삼중</b> 순환, 쐐기(입체) 결합은 결합 버튼 모서리 삼각형에서 선택</li>
           <li>벤젠·사이클로헥산·피리딘 등 <b>고리 템플릿</b>, 원소(C·N·O·S·P·F·Cl·Br·I 등) 팔레트</li>
           <li>지우개, 실행취소/다시 실행, 캔버스 초기화</li>
           <li><b>작용기·염·아미노산</b>은 편집기 상단의 <b>템플릿 라이브러리</b>(격자 아이콘)에서 골라 배치</li>
@@ -112,7 +129,7 @@
         <ul>
           <li>분자식·분자량·XLogP·TPSA·HBD/HBA·회전결합·InChIKey</li>
           <li>끓는점·녹는점·밀도·인화점·증기압 (PubChem 실험값)</li>
-          <li>SMILES/MOL 복사·가져오기, <b>PNG/SVG 저장</b></li>
+          <li>SMILES/MOL 복사·가져오기, <b>PNG/SVG 저장</b> — <b>ACS Document 1996</b> 흑백 스타일(600 dpi)</li>
           <li>결과는 PubChem 상세 페이지로 바로 연결</li>
         </ul>
       </div>
@@ -120,7 +137,7 @@
         <h4>출처 · 라이선스</h4>
         <ul>
           <li>물성 데이터: <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank" rel="noopener">PubChem</a> PUG REST / PUG View</li>
-          <li>구조 편집기: <a href="https://github.com/epam/ketcher" target="_blank" rel="noopener">Ketcher</a> (EPAM, Apache-2.0)</li>
+          <li>구조 편집기: <a href="https://github.com/epam/ketcher" target="_blank" rel="noopener">Ketcher</a> 3.21.0 (EPAM, Apache-2.0) — 라이선스 전문은 <code>ketcher/LICENSE</code>, 고지는 <a href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a></li>
           <li>화합물 사전: PubChem에서 검증해 생성한 내장 데이터</li>
         </ul>
       </div>

@@ -9,6 +9,32 @@
   var PUBCHEM_VIEW = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug_view';
   var KETCHER_SRC = 'ketcher/index.html';
 
+  /* ---------------------------------------------------- ACS Document 1996 스타일
+   * Ketcher 3.21 내장 "ACS style" 프리셋과 같은 값입니다(설정 → Bonds/Atoms → ACS).
+   * 흑백 구조식(atomColoring off), Arial 10pt, 결합 길이 14.4pt(0.2인치),
+   * 이중결합 간격 18%, 선 두께 0.6pt, 웨지 2pt, 해시 2.5pt, 내보내기 600dpi.
+   * 이 설정은 캔버스 렌더링과 PNG/SVG 내보내기에 함께 적용됩니다.
+   */
+  var ACS_SETTINGS = {
+    atomColoring: false,
+    font: '30px Arial',
+    fontsz: 10, fontszUnit: 'pt',
+    fontszsub: 10, fontszsubUnit: 'pt',
+    bondLength: 14.4, bondLengthUnit: 'pt',
+    bondSpacing: 18,
+    bondThickness: 0.6, bondThicknessUnit: 'pt',
+    stereoBondWidth: 2, stereoBondWidthUnit: 'pt',
+    hashSpacing: 2.5, hashSpacingUnit: 'pt',
+    reactionComponentMarginSize: 1.6, reactionComponentMarginSizeUnit: 'pt',
+    aromaticCircle: false,
+    imageResolution: 600
+  };
+
+  /* 화면 배율: ACS 기본 결합 길이(14.4pt)는 100%에서 화면에 작게 보이므로
+   * ChemDraw처럼 그리기 편하도록 200%로 열어 줍니다(내보내기는 화학 단위라 영향 없음).
+   */
+  var EDITOR_ZOOM = 2;
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var el = function (tag, cls, html) {
     var e = document.createElement(tag);
@@ -506,6 +532,63 @@
     $('#btnRetryEditor').addEventListener('click', function () { loadEditor(true); });
   }
 
+  /* 편집기 기본값: ACS 흑백 스타일 + 기본 도구 = Single Bond (ChemDraw식 클릭 그리기)
+   * Ketcher 3.21은 settingsService.loadPreset('acs')로 내장 ACS 프리셋을 적용한다.
+   * (구버전 번들을 위해 setSettings 경로도 남겨 둔다.)
+   */
+  function legacySetSettings(k) {
+    return (typeof k.setSettings === 'function')
+      ? Promise.resolve(k.setSettings(ACS_SETTINGS)).catch(function () { return null; })
+      : Promise.resolve(null);
+  }
+
+  function acsPreset(k) {
+    var ss = k.settingsService;
+    if (ss && typeof ss.loadPreset === 'function') {
+      var ok = false;
+      try {
+        var list = typeof ss.getAvailablePresets === 'function' ? ss.getAvailablePresets() : ['acs'];
+        ok = !list || list.indexOf('acs') !== -1;
+      } catch (e) { ok = true; }
+      if (ok) {
+        return Promise.resolve(ss.loadPreset('acs')).then(function () {
+          /* ACS 1996은 방향족 고리를 케쿨레(홑·겹 교대) 결합으로 표기한다 */
+          return (typeof ss.updateSettings === 'function')
+            ? Promise.resolve(ss.updateSettings({ aromaticCircle: false })).catch(function () { return null; })
+            : null;
+        }).catch(function () { return legacySetSettings(k); });
+      }
+    }
+    return legacySetSettings(k);
+  }
+
+  function applyEditorDefaults(k) {
+    return acsPreset(k).then(function () {
+      selectBondTool();
+      setTimeout(selectBondTool, 400);
+      setTimeout(selectBondTool, 1200);
+      setEditorZoom(k);
+      state.styleApplied = true;
+      document.dispatchEvent(new CustomEvent('editorstyle', { detail: { acs: true } }));
+    });
+  }
+
+  function setEditorZoom(k) {
+    try {
+      if (k.editor && typeof k.editor.zoom === 'function') k.editor.zoom(EDITOR_ZOOM);
+      else if (typeof k.setZoom === 'function') k.setZoom(EDITOR_ZOOM);
+    } catch (e) { /* 줌 실패는 그리기 기능에 영향 없음 */ }
+  }
+
+  function selectBondTool() {
+    var iframe = $('#editorHost iframe');
+    var doc = iframe && iframe.contentDocument;
+    if (!doc) return;
+    var btn = doc.querySelector('[data-testid="bonds"]');
+    if (!btn) return;
+    if (String(btn.className || '').indexOf('selected') === -1) btn.click();
+  }
+
   function loadEditor(force) {
     if (state.editorReady) return Promise.resolve(state.ketcher);
     if (state.editorLoading && !force) return state._editorPromise;
@@ -527,9 +610,11 @@
       try {
         k.editor.subscribe('change', function () { onCanvasChange(); });
       } catch (e) { /* 구독 실패해도 수동 조회 버튼이 있다 */ }
-      var pending = state.pendingSmiles || (state.current && state.current.smiles);
-      if (pending) return setMoleculeSafe(pending).then(function () { return k; });
-      return k;
+      return applyEditorDefaults(k).then(function () {
+        var pending = state.pendingSmiles || (state.current && state.current.smiles);
+        if (pending) return setMoleculeSafe(pending).then(function () { return k; });
+        return k;
+      });
     }).catch(function (err) {
       state.editorLoading = false;
       state.editorError = err;
@@ -630,7 +715,7 @@
     state.suppressUntil = Date.now() + 3000;
     return k.setMolecule(struct).then(function () {
       try { k.editor.clearHistory(); } catch (e) {}
-      try { k.setZoom(1); } catch (e) {}
+      setEditorZoom(k);
       state.suppressUntil = Date.now() + 2000;
       return getSmiles().then(function (s) { state.lastSmilesQueried = s || ''; });
     }).catch(function (e) {

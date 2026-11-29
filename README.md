@@ -26,9 +26,14 @@ chem-editor/
 
 ## 배포 방법 (GitHub Pages)
 
-1. 이 `chem-editor` 폴더를 저장소에 그대로 커밋합니다.
-2. 저장소 **Settings → Pages**에서 브랜치와 폴더(예: `/docs` 또는 루트)를 지정합니다.
-3. `https://<아이디>.github.io/<저장소>/chem-editor/` 로 접속합니다.
+이 저장소는 **저장소 루트 = 앱 루트** 구조로 배포되어 있습니다.
+
+- 공개 URL: **https://mkkplus1-star.github.io/chem-editor/**
+- 예시 딥링크: https://mkkplus1-star.github.io/chem-editor/?q=PGMEA
+- 설정: 저장소 **Settings → Pages → Source: Deploy from a branch, Branch: `main`, Folder: `/ (root)`**
+- `.nojekyll` 파일이 있어 `_`로 시작하는 파일·폴더도 그대로 배포됩니다. (지우지 마세요)
+
+다른 계정·다른 경로에 올릴 때는 폴더 전체를 웹서버 루트 하위 아무 경로에나 올려도 됩니다(모든 경로가 상대 경로).
 
 > 네이버 블로그 등에서 링크로 안내하거나, `<iframe>`으로 감쌀 수 있습니다.
 > iframe으로 넣을 때는 `height`를 최소 900px 이상 주세요(모바일은 1400px 권장).
@@ -45,13 +50,22 @@ python3 -m http.server 8000
 
 ## 주요 기능
 
-### 1) 구조 편집기 (Ketcher)
-- 단일 · 이중 · 삼중 · **쐐기(입체) 결합**
+### 1) 구조 편집기 (Ketcher) — ACS Document 1996 흑백 스타일
+
+- 기본 스타일: **ACS Document 1996** — 흑백 구조식(원소 색상 끔), Arial 10pt, 결합 길이 14.4pt,
+  이중결합 간격 18%, 선 두께 0.6pt, 웨지 2pt, 해시 2.5pt, 내보내기 600dpi
+  (`app.js`의 `ACS_SETTINGS` → `ketcher.setSettings()`로 적용, 캔버스와 PNG/SVG 출력에 동일 적용)
+- 기본 도구: **단일 결합(Single Bond)** — 캔버스 클릭만으로 결합이 그려집니다(ChemDraw식).
+- 클릭 = 결합 · 드래그 = 방향 지정(15° 각도 스냅) · 결합 위 클릭 = 단일→이중→삼중 순환
+- 단일 · 이중 · 삼중 · **쐐기(입체) 결합** (왼쪽 결합 버튼 모서리 삼각형에서 종류 선택)
 - 고리 템플릿(벤젠, 사이클로헥산, 피리딘, 사이클로펜탄 등)과 체인 도구
 - 원소 팔레트(C, N, O, S, P, F, Cl, Br, I, Si, B, 금속 등) · 전하/라디칼/원자 편집
 - 지우개, 실행취소/다시 실행, 캔버스 초기화
-- **SMILES / MOL 가져오기·내보내기**, **PNG / SVG 저장**
+- **SMILES / MOL 가져오기·내보내기**, **PNG(600dpi) / SVG 저장**
 - 구조를 고치면 오른쪽 물성 패널이 **자동으로 다시 조회**됩니다.
+
+주요 단축키: `1` 단일 결합 · `Esc` 선택 도구 · `Del` 삭제 · `Ctrl+Del` 전체 지우기 ·
+`Ctrl+Z`/`Ctrl+Shift+Z` 실행취소/다시 실행 · `C N O S P F L(Cl) B(Br) I` 원소 · `T` 벤젠 · `Shift+T` 구조 라이브러리
 
 ### 2) 이름 · 약어 · SMILES 검색
 검색 우선순위: **내장 사전(230종) → PubChem 이름 검색 → PubChem SMILES 검색**
@@ -78,7 +92,7 @@ python3 -m http.server 8000
 | 항목 | 출처 | 라이선스 |
 |---|---|---|
 | 물성 데이터 | [PubChem](https://pubchem.ncbi.nlm.nih.gov) PUG REST / PUG View | 공개 데이터 |
-| 구조 편집기 | [Ketcher](https://github.com/epam/ketcher) 3.21.0 standalone | Apache-2.0 |
+| 구조 편집기 | [Ketcher](https://github.com/epam/ketcher) 3.21.0 standalone | Apache-2.0 (`ketcher/LICENSE`, [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)) |
 | 화합물 사전 | PubChem에서 조회해 생성한 `data/compounds.js` | 자유 사용 |
 
 > PubChem API는 개인·교육용 트래픽에 적합합니다. 과도한 자동 호출은 삼가 주세요(초당 5회 이하 권장).
