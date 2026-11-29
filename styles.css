@@ -178,6 +178,17 @@ a.link-btn { text-decoration: none; display: inline-flex; align-items: center; g
 .notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; font-size: 12.5px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
 .notice.info { background: var(--accent-soft); border-color: #d5e3ff; color: #1e40af; }
 .footer-note { text-align: center; font-size: 11.5px; color: var(--ink-3); margin-top: 22px; }
+.page-foot { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.page-foot .footer-note { margin-top: 0; }
+.foot-links { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-3); }
+.foot-links a {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--ink-2); font-weight: 600; text-decoration: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 10px; transition: .15s;
+}
+.foot-links a:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.foot-links i { font-style: normal; color: var(--line); }
 
 /* 모바일에서는 보조 버튼을 '내보내기' 모달로 모읍니다 */
 @media (max-width: 640px) {
