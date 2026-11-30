@@ -120,7 +120,7 @@ body {
 .side-pal {
   display: flex; flex-direction: column; gap: 9px;
   padding: 8px 7px 10px; background: linear-gradient(180deg, #fbfcfe 0%, #f4f7fc 100%);
-  overflow-x: hidden; overflow-y: auto;
+  overflow: visible;
 }
 .side-left { border-right: 1px solid var(--line); }
 .side-right { border-left: 1px solid var(--line); }
