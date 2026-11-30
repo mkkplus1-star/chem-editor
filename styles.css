@@ -208,7 +208,7 @@ body {
   .editor-shell[data-mob-tab="reaction"] .side-right,
   .editor-shell[data-mob-tab="elements"] .side-left,
   .editor-shell[data-mob-tab="extra"] .side-left { display: none; }
-  .pal-btns { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); }
+  .pal-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pal-btn { flex-direction: row; gap: 3px; padding: 6px 4px; font-size: 11px; }
   .pal-btn i { font-size: 13px; }
   .pal-btn.wide { grid-column: 1 / -1; }
