@@ -148,7 +148,169 @@
   function tr(text) {
     var key = String(text || '').trim();
     if (!key) return null;
-    return Object.prototype.hasOwnProperty.call(DICT, key) ? DICT[key] : null;
+    var plain = key.replace(/…/g, '...');
+    if (Object.prototype.hasOwnProperty.call(DICT, key)) return DICT[key];
+    if (Object.prototype.hasOwnProperty.call(MENU_DICT, plain)) return MENU_DICT[plain];
+    var bare = plain.replace(/\.{2,}$/, '').trim();
+    if (bare !== plain && Object.prototype.hasOwnProperty.call(MENU_DICT, bare)) return MENU_DICT[bare];
+    return null;
+  }
+
+  /* 우클릭 메뉴·속성 팝업에 남아 있던 영문 (Ketcher 3.21 기본 문구) */
+  var MENU_DICT = {
+    /* 메뉴 항목 */
+    'Copy': '복사',
+    'Cut': '잘라내기',
+    'Paste': '붙여넣기',
+    'Delete': '삭제',
+    'Remove': '제거',
+    'Duplicate': '복제',
+    'Copy Image': '그림 복사',
+    'Copy as MOL': 'MOL로 복사',
+    'Copy as KET': 'KET로 복사',
+    'Select All': '전체 선택',
+    'Deselect All': '선택 해제',
+    'Select descriptors': '설명자 선택',
+    'Any atom': '임의 원자',
+    'Error message': '오류 메시지',
+    'Edit': '편집…',
+    'Edit selected atoms': '선택한 원자 편집…',
+    'Edit selected bonds': '선택한 결합 편집…',
+    'Bond type': '결합 종류',
+    'Query bonds': '쿼리 결합',
+    'Query properties': '쿼리 속성',
+    'Change direction': '방향 바꾸기',
+    'Attach S-Group': 'S-그룹 붙이기…',
+    'Edit S-Group': 'S-그룹 편집…',
+    'Remove Abbreviation': '약어 없애기',
+    'Mark as a': '다음으로 표시…',
+    'Mark as Base': '염기로 표시',
+    'Mark as Sugar': '당으로 표시',
+    'Mark as Phosphate': '인산으로 표시',
+    'Enhanced stereochemistry': '강화 입체화학…',
+    'Create a monomer': '단량체 만들기',
+    'Highlight': '강조',
+    'No highlight': '강조 없음',
+    /* 원자 쿼리 속성 */
+    'Ring bond count': '고리 결합 수',
+    'H count': 'H 개수',
+    'Implicit H count': '암시적 H 개수',
+    'Substitution count': '치환 수',
+    'Unsaturated': '불포화',
+    'Saturated': '포화',
+    'Aromaticity': '방향족성',
+    'Ring membership': '고리 소속',
+    'Ring size': '고리 크기',
+    'Connectivity': '연결성',
+    'Chirality': '키랄성',
+    'none': '없음',
+    /* 결합 종류 */
+    'Single': '단일 결합',
+    'Single Up': '위 쐐기',
+    'Single Down': '아래 쐐기',
+    'Single Up/Down': '위/아래 쐐기',
+    'Double': '이중 결합',
+    'Double Cis/Trans': '이중 시스/트랜스',
+    'Triple': '삼중 결합',
+    'Aromatic': '방향족 결합',
+    'Any': '임의 결합',
+    'Hydrogen': '수소 결합',
+    'Dative': '배위 결합',
+    'Single/Double': '단일/이중',
+    'Single/Aromatic': '단일/방향족',
+    'Double/Aromatic': '이중/방향족',
+    /* 상단 메뉴 · 구조 서버 */
+    'Clear Canvas': '캔버스 비우기',
+    'Open': '열기…',
+    'Save As': '다른 이름으로 저장…',
+    'Undo': '되돌리기',
+    'Redo': '다시 실행',
+    'Settings': '설정',
+    'About': '정보',
+    'Reaction Auto-Mapping Tool': '반응 자동 매핑',
+    'Periodic Table': '주기율표',
+    'Extended Table': '확장 주기율표',
+    'Layout': '구조 정리',
+    'Clean Up': '구조 정리',
+    'Aromatize': '방향족화',
+    'Dearomatize': '방향족 해제',
+    'Calculate CIP': 'CIP 계산',
+    'Check Structure': '구조 검사',
+    'Calculated Values': '계산 값',
+    'Recognize Molecule': '분자 인식',
+    '3D Viewer': '3D 뷰어',
+    'Add/Remove explicit hydrogens': '수소 원자 표시/숨기기',
+    'Zoom In': '확대',
+    'Zoom Out': '축소',
+    'Zoom 100%': '100%로 보기',
+    'Fullscreen mode': '전체 화면',
+    'Structure Library': '구조 라이브러리',
+    'Functional Groups': '작용기',
+    'Expand monomer': '단량체 펼치기',
+    'Collapse monomer': '단량체 접기',
+    'Expand monomers': '단량체 펼치기',
+    'Collapse monomers': '단량체 접기',
+    'Remove Grouping': '그룹 해제',
+    'Edit Monomer': '단량체 편집',
+    'Create Monomer': '단량체 만들기'
+  };
+
+  /* data-testid 로 직접 찾는 항목 — 문구가 바뀌어도 한국어가 유지됩니다. */
+  var TESTID_DICT = {
+    'Delete-option': '삭제',
+    'Edit...-option': '편집…',
+    'Bond type-option': '결합 종류',
+    'Query bonds-option': '쿼리 결합',
+    'Query properties-option': '쿼리 속성',
+    'Change direction-option': '방향 바꾸기',
+    'Attach S-Group...-option': 'S-그룹 붙이기…',
+    'Edit S-Group...-option': 'S-그룹 편집…',
+    'Expand Abbreviation-option': '약어 펼치기',
+    'Contract Abbreviation-option': '약어로 접기',
+    'Remove Abbreviation-option': '약어 없애기',
+    'Highlight-option': '강조',
+    'No highlight-option': '강조 없음',
+    'Enhanced stereochemistry...-option': '강화 입체화학…',
+    'Aromaticity-option': '방향족성',
+    'Ring bond count-option': '고리 결합 수',
+    'H count-option': 'H 개수',
+    'Implicit H count-option': '암시적 H 개수',
+    'Substitution count-option': '치환 수',
+    'Unsaturated-option': '불포화',
+    'Ring membership-option': '고리 소속',
+    'Ring size-option': '고리 크기',
+    'Connectivity-option': '연결성',
+    'Chirality-option': '키랄성',
+    'bond-single-option': '단일 결합',
+    'bond-up-option': '위 쐐기',
+    'bond-down-option': '아래 쐐기',
+    'bond-updown-option': '위/아래 쐐기',
+    'bond-double-option': '이중 결합',
+    'bond-crossed-option': '이중 시스/트랜스',
+    'bond-triple-option': '삼중 결합',
+    'bond-hydrogen-option': '수소 결합',
+    'bond-dative-option': '배위 결합',
+    'bond-any-option': '임의 결합',
+    'bond-aromatic-option': '방향족 결합',
+    'bond-singledouble-option': '단일/이중',
+    'bond-singlearomatic-option': '단일/방향족',
+    'bond-doublearomatic-option': '이중/방향족',
+    'Unsaturated-Unsaturated-option': '불포화',
+    'Unsaturated-Saturated-option': '포화',
+    'Chirality-anticlockwise-option': '반시계 방향',
+    'Chirality-clockwise-option': '시계 방향'
+  };
+
+  function setOwnText(el, text) {
+    var nodes = el.childNodes || [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType === 3 && String(n.nodeValue).trim()) {
+        n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), text);
+        return true;
+      }
+    }
+    return false;
   }
 
   function translateNode(node) {
@@ -163,6 +325,12 @@
     }
     if (node.nodeType !== 1) return;
     var el = node;
+    var tid = el.getAttribute && el.getAttribute('data-testid');
+    if (tid) {
+      var mapped = TESTID_DICT[tid];
+      if (!mapped && /--option$/.test(tid)) mapped = '없음';        /* 쿼리 값 none 토글 */
+      if (mapped) setOwnText(el, mapped);
+    }
     ['title', 'aria-label', 'placeholder'].forEach(function (attr) {
       var v = el.getAttribute && el.getAttribute(attr);
       if (!v) return;
@@ -192,6 +360,170 @@
       }, 80);
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  /* ------------------------------------- 선택 영역 안 아무 곳이나 끌어서 이동
+   * Ketcher 기본값은 선택 안쪽 빈 곳을 끌면 "새 사각 선택"이 시작됩니다.
+   * 여기서는 선택 영역(바운딩 박스) 안쪽을 잡고 끌면 선택된 구조 전체가 따라 움직이게 합니다.
+   * 짧게 클릭만 하면 기존처럼 선택이 해제됩니다. */
+  var dragState = null;
+
+  function selectedAtomIds(ed) {
+    try {
+      var sel = ed.selection();
+      if (!sel || !sel.atoms) return [];
+      var a = sel.atoms;
+      if (Array.isArray(a)) return a.slice();
+      if (typeof a.keys === 'function') return Array.prototype.slice.call(a.keys());
+    } catch (e) {}
+    return [];
+  }
+
+  function chemAtom(ed, id) {
+    try {
+      var mol = ed.render && ed.render.ctab && ed.render.ctab.molecule;
+      if (mol && mol.atoms && mol.atoms.get) return mol.atoms.get(id);
+      var it = ed.struct().atoms.get(id);
+      return it && (it.a || it);
+    } catch (e) { return null; }
+  }
+
+  function canvasSvg() {
+    var all = document.querySelectorAll('svg');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var s = all[i];
+      if (!s.getAttribute('viewBox')) continue;
+      if (!s.querySelector('[class*=backgroundLayer], [class*=atomLayer], [class*=bondSkeletonLayer]')) continue;
+      var r = s.getBoundingClientRect();
+      if (r.width > 50 && r.height > 50) list.push({ svg: s, area: r.width * r.height });
+    }
+    list.sort(function (a, b) { return b.area - a.area; });
+    return list.length ? list[0].svg : null;
+  }
+
+  /* 페이지(iframe) 좌표 → 분자 좌표 (Ketcher 내부 변환식과 같은 식) */
+  function pageToMol(ed, rect, cx, cy) {
+    var r = ed.render || {};
+    var vb = r.viewBox;
+    var opt = r.options || {};
+    var z = opt.zoom || 1;
+    var scale = opt.microModeScale;
+    if (!vb || !scale) return null;
+    return {
+      x: (((cx - rect.left) / z) + vb.minX) / scale,
+      y: (((cy - rect.top) / z) + vb.minY) / scale
+    };
+  }
+
+  function selectionBounds(ed, ids) {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < ids.length; i++) {
+      var a = chemAtom(ed, ids[i]);
+      if (!a || !a.pp) continue;
+      if (a.pp.x < minX) minX = a.pp.x;
+      if (a.pp.x > maxX) maxX = a.pp.x;
+      if (a.pp.y < minY) minY = a.pp.y;
+      if (a.pp.y > maxY) maxY = a.pp.y;
+    }
+    if (minX === Infinity) return null;
+    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+  }
+
+  function refreshRender(ed) {
+    try { ed.render.update(true, false); return; } catch (e) {}
+    try { ed.render.update(); } catch (e2) {}
+  }
+
+  function applyDragDelta(st) {
+    var ed = st.ed;
+    for (var i = 0; i < st.ids.length; i++) {
+      var id = st.ids[i];
+      var o = st.origin[id];
+      var a = chemAtom(ed, id);
+      if (!a || !a.pp || !o) continue;
+      var C = a.pp.constructor;
+      a.pp = new C(o.x + st.dx, o.y + st.dy);
+    }
+    refreshRender(ed);
+  }
+
+  function onDocMouseDown(e) {
+    if (e.button !== 0 || dragState) return;
+    if (!window.ketcher || !window.ketcher.editor) return;
+    var ed = window.ketcher.editor;
+    if (typeof chem.activeTool === 'function' && chem.activeTool() !== 'select-rectangle') return;
+    var ids = selectedAtomIds(ed);
+    if (!ids.length) return;
+    var svg = canvasSvg();
+    if (!svg) return;
+    var rect = svg.getBoundingClientRect();
+    var p = pageToMol(ed, rect, e.clientX, e.clientY);
+    var bb = selectionBounds(ed, ids);
+    if (!p || !bb) return;
+    var pad = 0.45;
+    if (p.x < bb.minX - pad || p.x > bb.maxX + pad || p.y < bb.minY - pad || p.y > bb.maxY + pad) return;
+
+    var origin = Object.create(null);
+    for (var i = 0; i < ids.length; i++) {
+      var a = chemAtom(ed, ids[i]);
+      if (!a || !a.pp) continue;
+      /* 선택된 원자 바로 위에서 시작하면 Ketcher 기본 이동에 맡깁니다. */
+      if (Math.abs(a.pp.x - p.x) < 0.3 && Math.abs(a.pp.y - p.y) < 0.3) return;
+      origin[ids[i]] = { x: a.pp.x, y: a.pp.y };
+    }
+    if (!Object.keys(origin).length) return;
+
+    dragState = { ed: ed, ids: ids, rect: rect, start: p, origin: origin, dx: 0, dy: 0, moved: false, frame: 0 };
+    e.preventDefault();
+    e.stopPropagation();
+    document.addEventListener('mousemove', onDocMouseMove, true);
+    document.addEventListener('mouseup', onDocMouseUp, true);
+  }
+
+  function onDocMouseMove(e) {
+    if (!dragState) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var p = pageToMol(dragState.ed, dragState.rect, e.clientX, e.clientY);
+    if (!p) return;
+    var dx = p.x - dragState.start.x;
+    var dy = p.y - dragState.start.y;
+    if (!dragState.moved && Math.abs(dx) < 0.08 && Math.abs(dy) < 0.08) return;   /* 떨림은 클릭으로 취급 */
+    dragState.moved = true;
+    dragState.dx = dx;
+    dragState.dy = dy;
+    if (dragState.frame) return;
+    dragState.frame = requestAnimationFrame(function () {
+      if (!dragState) return;
+      dragState.frame = 0;
+      applyDragDelta(dragState);
+    });
+  }
+
+  function onDocMouseUp(e) {
+    if (!dragState) return;
+    var st = dragState;
+    e.preventDefault();
+    e.stopPropagation();
+    document.removeEventListener('mousemove', onDocMouseMove, true);
+    document.removeEventListener('mouseup', onDocMouseUp, true);
+    if (st.frame) cancelAnimationFrame(st.frame);
+    dragState = null;
+    if (st.moved) applyDragDelta(st);
+    try {
+      if (st.moved) {
+        st.ed.selection({ atoms: st.ids });
+        try {
+          if (window.parent && window.parent !== window && window.parent.__chemApp && window.parent.__chemApp.refresh) {
+            window.parent.__chemApp.refresh();
+          }
+        } catch (e2) {}
+      } else {
+        st.ed.selection(null);       /* 클릭만 했으면 기존처럼 선택 해제 */
+      }
+      refreshRender(st.ed);
+    } catch (e) {}
   }
 
   /* ------------------------------------------------------------------ 도구 API */
@@ -319,6 +651,7 @@
         document.title = '화학구조 편집기';
         watchTranslation();
         translateNode(document.body);
+        document.addEventListener('mousedown', onDocMouseDown, true);
         window.dispatchEvent(new Event('resize'));
         return;
       }

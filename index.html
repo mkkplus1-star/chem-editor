@@ -133,13 +133,13 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
         <span class="ts-sep"></span>
         <div class="ts-group">
           <button type="button" class="tb" data-act="cleanup" title="구조 정리 — 겹치거나 기울어진 구조를 반듯하게 다시 배치 (Clean Up)"><i>✦</i><b>구조 정리</b></button>
-          <button type="button" class="tb" data-act="aromatize" title="방향족화 — 케쿨레 고리를 방향족 고리로"><i>⌾</i><b>방향족화</b></button>
+          <button type="button" class="tb" data-act="aromatize" title="방향족화 — 케쿨레 고리를 고리 안 원(○)이 있는 방향족 고리로"><i>⌾</i><b>방향족화</b></button>
           <button type="button" class="tb" data-act="dearomatize" title="방향족 해제 — 방향족 고리를 홑·겹 교대 결합으로"><i>◎</i><b>방향족 해제</b></button>
           <button type="button" class="tb" data-act="clear" title="캔버스 전체 지우기 (Ctrl+Del)"><i>⊗</i><b>전체 지우기</b></button>
         </div>
         <span class="ts-sep"></span>
         <div class="ts-group">
-          <button type="button" class="tb strong" data-act="copy-image" title="그린 구조를 투명 배경 고해상도 이미지로 복사 — PPT·워드·한글에 Ctrl+V (Ctrl+C)"><i>⧉</i><b>이미지 복사</b></button>
+          <button type="button" class="tb strong" data-act="copy-image" title="그린 구조를 그림으로 복사 — PPT·워드·한글에 Ctrl+V (Ctrl+C). PPT 슬라이드에 맞는 크기·흰 배경으로 들어갑니다"><i>⧉</i><b>이미지 복사</b></button>
           <button type="button" class="tb" data-act="png" title="PNG 이미지 파일로 저장"><i>🖼</i><b>PNG 저장</b></button>
           <button type="button" class="tb" data-act="svg" title="SVG 벡터 파일로 저장"><i>⬇</i><b>SVG 저장</b></button>
           <button type="button" class="tb" data-act="smiles" title="구조를 SMILES 문자열로 복사"><i>S</i><b>SMILES</b></button>
@@ -281,7 +281,8 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <div class="tip"><span class="tip-k">주기율표 · 직접 입력</span><p>오른쪽 <b>주기율표</b>에서 모든 원소를 골라 캔버스에 놓습니다. <b>직접 입력</b>은 <code>Si</code>, <code>CF3</code>, <code>COOH</code>, <code>OMe</code> 같은 원자 라벨·치환기를 적어 넣는 창입니다.</p></div>
       <div class="tip"><span class="tip-k">작용기 · S-그룹</span><p><b>작용기</b>는 아미노산·작용기·고리 템플릿 라이브러리, <b>S-그룹</b>은 고분자 반복단위 괄호(SRU)·다중 그룹·슈퍼아톰을 만듭니다. 원자를 먼저 선택한 뒤 누르면 바로 창이 열립니다.</p></div>
       <div class="tip"><span class="tip-k"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>Esc</kbd> <kbd>Del</kbd></span><p><kbd>1</kbd> 단일 · <kbd>2</kbd> 이중 · <kbd>3</kbd> 삼중 결합 · <kbd>Esc</kbd> 선택 도구 · <kbd>Del</kbd> 선택한 결합/원자 삭제</p></div>
-      <div class="tip"><span class="tip-k">PPT로 옮기기</span><p><b>이미지 복사</b> 버튼이나 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 구조를 복사한 뒤, PowerPoint·Word·한글에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣습니다. 선택한 부분만, 선택이 없으면 전체가 복사됩니다.</p></div>
+      <div class="tip"><span class="tip-k">PPT로 옮기기</span><p><b>이미지 복사</b> 버튼이나 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 구조를 복사한 뒤, PowerPoint·Word·한글에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣습니다. 슬라이드에 어울리는 크기·흰 배경으로 들어갑니다. 선택한 부분만, 선택이 없으면 전체가 복사됩니다.</p></div>
+      <div class="tip"><span class="tip-k">선택 이동</span><p><b>선택</b> 도구로 범위를 잡은 뒤, 선택 영역 <b>안쪽 빈 곳 아무 데나 잡고 끌면</b> 구조 전체가 따라 움직입니다. 움직이지 않고 클릭만 하면 선택이 해제됩니다. <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣은 구조는 기존 구조와 겹치지 않게 오른쪽에 나란히 놓입니다.</p></div>
     </div>
     <div class="tips-note">출력은 ACS Document 1996 기준(흑백·Arial 10pt·결합 14.4pt·선 0.6pt)으로 캔버스와 <b>PNG/SVG·이미지 복사</b>에 동일하게 적용됩니다.</div>
   </section>
@@ -297,7 +298,7 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
           <li>벤젠·사이클로헥산·사이클로펜탄 등 <b>고리 버튼</b>, <b>n각 고리</b>에서 3·4·7·8각과 펜타다이엔</li>
           <li><b>주기율표</b>에서 모든 원소 선택, <b>직접 입력</b>으로 Si·CF3·COOH 같은 라벨·치환기 배치</li>
           <li><b>작용기</b> 라이브러리(아미노산·작용기·고리 템플릿), <b>S-그룹</b>으로 반복단위·다중 그룹 표시</li>
-          <li><b>방향족화/해제</b>, <b>구조 정리(Clean Up)</b>, 반응 <b>화살표·플러스</b>, <b>텍스트</b> 주석, <b>올가미</b> 선택, <b>전하 +/−</b></li>
+          <li><b>방향족화/해제</b>(방향족 고리는 고리 안 <b>○</b> 표시), <b>구조 정리(Clean Up)</b>, 반응 <b>화살표·플러스</b>, <b>텍스트</b> 주석, <b>올가미</b> 선택, <b>전하 +/−</b></li>
           <li>말단 탄소는 ChemDraw처럼 <b>CH3를 쓰지 않고 골격선</b>으로 표시됩니다(헤테로 원자의 H는 표시)</li>
           <li>지우개, 되돌리기/다시 실행, 전체 지우기 · 구조를 고치면 물성이 <b>자동으로 다시 조회</b></li>
         </ul>

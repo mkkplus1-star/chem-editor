@@ -26,7 +26,7 @@
     stereoBondWidth: 2, stereoBondWidthUnit: 'pt',
     hashSpacing: 2.5, hashSpacingUnit: 'pt',
     reactionComponentMarginSize: 1.6, reactionComponentMarginSizeUnit: 'pt',
-    aromaticCircle: false,
+    aromaticCircle: true,
     /* 말단 탄소의 CH3 라벨을 숨깁니다 → ChemDraw식 골격선(skeletal formula).
      * 'Heterro'는 헤테로 원자(OH, NH 등)의 수소만 표시합니다. */
     showHydrogenLabels: 'Hetero',
@@ -574,7 +574,7 @@
     return chain.then(function () {
       if (ss && typeof ss.updateSettings === 'function') {
         return Promise.resolve(ss.updateSettings({
-          aromaticCircle: false,       /* 방향족 고리는 케쿨레(홑·겹 교대) 표기 */
+          aromaticCircle: true,        /* 방향족 고리는 ChemDraw처럼 고리 안 원(○) 표기 */
           showHydrogenLabels: 'Hetero', /* 말단 탄소 CH3 라벨 숨김 (골격선) */
           carbonExplicitly: false
         })).catch(function () { return null; });
@@ -747,10 +747,12 @@
   /* ------------------------------------------------------------- MOL 유틸 */
   function pad3(n) { return String(n).padStart(3, ' '); }
 
-  /* 선택한 원자만 남긴 MOL(V2000) 만들기 — 선택 부분만 이미지로 복사할 때 사용 */
-  function subMol(mol, ids) {
+  /* 선택한 원자만 남긴 MOL(V2000) 만들기 — 선택 부분만 이미지로 복사할 때 사용
+   * ordinals 는 MOL 파일의 원자 번호(1부터). Ketcher 원자 id 와는 다르므로
+   * 반드시 atomOrdinals() 로 변환한 값을 넘깁니다. */
+  function subMol(mol, ordinals) {
     var keep = Object.create(null);
-    for (var i = 0; i < ids.length; i++) keep[ids[i]] = true;
+    for (var i = 0; i < ordinals.length; i++) keep[ordinals[i]] = true;
     var lines = String(mol).split(/\r?\n/);
     var cIdx = 3;
     while (cIdx < lines.length && !/V2000|V3000/.test(lines[cIdx])) cIdx++;
@@ -762,8 +764,8 @@
     var tail = lines.slice(cIdx + 1 + na + nb);
 
     var map = Object.create(null), outAtoms = [];
-    for (var a = 0; a < na; a++) {
-      if (keep[a]) { map[a + 1] = outAtoms.length + 1; outAtoms.push(atoms[a]); }
+    for (var a = 1; a <= na; a++) {
+      if (keep[a]) { map[a] = outAtoms.length + 1; outAtoms.push(atoms[a - 1]); }
     }
     if (!outAtoms.length) return '';
 
@@ -813,14 +815,47 @@
   }
 
   function selectionIds(k) {
+    var out = [], seen = Object.create(null);
+    function push(id) {
+      if (id === undefined || id === null || seen[id]) return;
+      seen[id] = true;
+      out.push(id);
+    }
     try {
       var sel = k.editor.selection();
-      if (!sel || !sel.atoms) return null;
-      var a = sel.atoms;
+      if (!sel) return null;
+      toArray(sel.atoms).forEach(push);
+      if (sel.bonds) {
+        var st = k.editor.struct();
+        toArray(sel.bonds).forEach(function (bid) {
+          var b = st.bonds.get(bid);
+          if (!b) return;
+          push(b.begin);
+          push(b.end);
+        });
+      }
+    } catch (e) { return null; }
+    return out;
+  }
+
+  function toArray(a) {
+    if (!a) return [];
+    try {
       if (Array.isArray(a)) return a.slice();
       if (typeof a.keys === 'function') return Array.prototype.slice.call(a.keys());
-      return null;
-    } catch (e) { return null; }
+    } catch (e) {}
+    return [];
+  }
+
+  /* Ketcher 원자 id → MOL 원자 번호(1부터).
+   * id 는 원자를 지우고 다시 그리면 0,1,2… 순서를 벗어나므로(16,17,34…)
+   * 반드시 struct 순서로 매핑해야 선택한 원자와 그림이 일치합니다. */
+  function atomOrdinals(k) {
+    var map = Object.create(null), n = 0;
+    try {
+      k.editor.struct().atoms.forEach(function (a, id) { map[id] = ++n; });
+    } catch (e) {}
+    return map;
   }
 
   function atomIds(k) {
@@ -838,67 +873,115 @@
     var mol = await getMol(false);
     if (!mol) { toast('복사할 구조가 없습니다. 먼저 구조를 그려 주세요.', 'err'); return false; }
     if (partial) {
-      var sub = subMol(mol, ids);
+      var ord = atomOrdinals(k);
+      var picked = ids.map(function (id) { return ord[id]; }).filter(function (n) { return !!n; });
+      var sub = picked.length ? subMol(mol, picked) : '';
       if (sub) mol = sub;
     }
     var smiles = '';
     try { smiles = await getSmiles(); } catch (e) {}
     state.clip = { mol: mol, smiles: smiles, partial: partial, at: Date.now() };
 
-    var blob = await highResPng(k, mol);
+    var blob = await structurePng(k, mol);
     if (!blob) { toast('이미지를 만들지 못했습니다', 'err'); return false; }
+    state.lastPng = { size: blob.size, type: blob.type };
 
-    var ok = false;
-    try {
-      if (navigator.clipboard && typeof window.ClipboardItem === 'function') {
-        await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-        ok = true;
-      }
-    } catch (e) { ok = false; }
-
+    var ok = await writeClipboardPng(blob);
     if (ok) {
-      toast('클립보드에 이미지가 복사되었습니다 (PPT 등에 Ctrl+V로 붙여넣기 가능)');
+      toast(partial
+        ? '선택한 부분을 그림으로 복사했습니다 — PPT에서 Ctrl+V'
+        : '구조 그림을 복사했습니다 — PPT에서 Ctrl+V');
       return true;
     }
     download(blob, fileBase() + '.png');
-    toast('이 브라우저에서는 클립보드 이미지를 쓸 수 없어 PNG 파일로 저장했습니다 — PPT에 파일을 끌어다 놓거나 삽입하세요', 'err');
+    toast('브라우저가 클립보드 그림을 막아 PNG 파일로 저장했습니다. PPT에서 [삽입 > 그림]으로 넣어 주세요.', 'err');
     return false;
   }
 
-  async function highResPng(k, mol) {
-    /* 1) 벡터(SVG)를 받아 캔버스에서 3배 해상도로 래스터화 → PPT 확대에도 선명 */
-    var svg = await gate(function () { return k.generateImage(mol, { outputFormat: 'svg' }); }).catch(function () { return null; });
-    if (svg) {
-      var hi = await rasterize(svg, 3);
-      if (hi) return hi;
+  /* 클립보드는 사용자 동작 직후에만 열리므로 준비된 PNG로 곧바로 씁니다. */
+  async function writeClipboardPng(blob) {
+    if (!(navigator.clipboard && typeof window.ClipboardItem === 'function')) return false;
+    try {
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+      return true;
+    } catch (e) {
+      return false;
     }
-    /* 2) 실패하면 기본 PNG */
-    var blob = await gate(function () {
-      return k.generateImage(mol, { outputFormat: 'png' });
-    }).catch(function () { return null; });
-    return blob;
   }
 
-  function rasterize(svgBlob, scale) {
+  /* PPT·워드 붙여넣기용 PNG
+   * - 크기: Ketcher SVG의 원래 크기(1x)로 되돌립니다. 예전에는 3배로 키워
+   *   PPT에 20인치 넘게 들어가 슬라이드를 넘쳤습니다(96dpi 기준).
+   * - 배경: 흰색. 투명 배경은 어두운 슬라이드·다크 테마에서 구조식이 사라집니다.
+   * - 품질: 3배로 그린 뒤 줄여(supersampling) 선을 매끄럽게 유지합니다.
+   * - pHYs(300dpi): 인쇄·확대해도 크기가 어긋나지 않도록 DPI 정보를 넣습니다. */
+  var CLIP_EXPORT_DPI = 300;
+  var CLIP_MAX_SCALE = 1;
+  var CLIP_SUPERSAMPLE = 3;
+  var CLIP_MAX_SUPER_PX = 2600;
+
+  async function structurePng(k, mol) {
+    var svg = await gate(function () { return k.generateImage(mol, { outputFormat: 'svg' }); }).catch(function () { return null; });
+    if (svg) {
+      var png = await rasterizePng(svg);
+      if (png) return png;
+    }
+    /* SVG 경로가 막히면 Ketcher 기본 PNG(흰 배경)로 */
+    return gate(function () {
+      return k.generateImage(mol, { outputFormat: 'png', backgroundColor: '255,255,255' });
+    }).catch(function () { return null; });
+  }
+
+  function svgSize(text) {
+    var wm = text.match(/<svg[^>]*?\swidth="([\d.]+)/);
+    var hm = text.match(/<svg[^>]*?\sheight="([\d.]+)/);
+    var vb = text.match(/viewBox="([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)"/);
+    var w = wm ? parseFloat(wm[1]) : 0;
+    var h = hm ? parseFloat(hm[1]) : 0;
+    if ((!w || !h) && vb) { w = parseFloat(vb[3]); h = parseFloat(vb[4]); }
+    return (w > 0 && h > 0) ? { w: w, h: h } : null;
+  }
+
+  function rasterizePng(svgBlob) {
     return svgBlob.text().then(function (text) {
-      var wm = text.match(/<svg[^>]*?\swidth="([\d.]+)/);
-      var hm = text.match(/<svg[^>]*?\sheight="([\d.]+)/);
-      var vb = text.match(/viewBox="([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)"/);
-      var w = wm ? parseFloat(wm[1]) : 0;
-      var h = hm ? parseFloat(hm[1]) : 0;
-      if ((!w || !h) && vb) { w = parseFloat(vb[3]); h = parseFloat(vb[4]); }
-      if (!w || !h) return null;
+      var size = svgSize(text);
+      if (!size) return null;
+      var longest = Math.max(size.w, size.h);
+      var ss = Math.max(1, Math.min(CLIP_SUPERSAMPLE, CLIP_MAX_SUPER_PX / longest));
+      var scale = Math.min(CLIP_MAX_SCALE, ss);
       var url = URL.createObjectURL(svgBlob);
       return new Promise(function (res) {
         var img = new Image();
         img.onload = function () {
           try {
             var c = document.createElement('canvas');
-            c.width = Math.round(w * scale);
-            c.height = Math.round(h * scale);
+            c.width = Math.max(1, Math.round(size.w * ss));
+            c.height = Math.max(1, Math.round(size.h * ss));
             var g = c.getContext('2d');
+            g.fillStyle = '#ffffff';
+            g.fillRect(0, 0, c.width, c.height);
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
             g.drawImage(img, 0, 0, c.width, c.height);
-            c.toBlob(function (blob) { URL.revokeObjectURL(url); res(blob); }, 'image/png');
+
+            var outW = Math.max(1, Math.round(size.w * scale));
+            var outH = Math.max(1, Math.round(size.h * scale));
+            var out = c;
+            if (outW !== c.width || outH !== c.height) {
+              out = document.createElement('canvas');
+              out.width = outW;
+              out.height = outH;
+              var og = out.getContext('2d');
+              og.fillStyle = '#ffffff';
+              og.fillRect(0, 0, outW, outH);
+              og.imageSmoothingEnabled = true;
+              og.imageSmoothingQuality = 'high';
+              og.drawImage(c, 0, 0, outW, outH);
+            }
+            out.toBlob(function (blob) {
+              URL.revokeObjectURL(url);
+              res(blob ? withDpi(blob, CLIP_EXPORT_DPI) : null);
+            }, 'image/png');
           } catch (e) { URL.revokeObjectURL(url); res(null); }
         };
         img.onerror = function () { URL.revokeObjectURL(url); res(null); };
@@ -907,11 +990,50 @@
     }).catch(function () { return null; });
   }
 
+  /* PNG 해상도(pHYs) 청크 — 96dpi로 읽는 프로그램에서도 크기가 어긋나지 않게 기준을 남깁니다. */
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function withDpi(blob, dpi) {
+    return blob.arrayBuffer().then(function (buf) {
+      var src = new Uint8Array(buf);
+      if (src.length < 33) return blob;
+      var ppm = Math.round(dpi / 0.0254);
+      var chunk = new Uint8Array(21);
+      var dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk[4] = 0x70; chunk[5] = 0x48; chunk[6] = 0x59; chunk[7] = 0x73; /* pHYs */
+      dv.setUint32(8, ppm);
+      dv.setUint32(12, ppm);
+      chunk[16] = 1;
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+      var out = new Uint8Array(src.length + chunk.length);
+      out.set(src.subarray(0, 33), 0);
+      out.set(chunk, 33);
+      out.set(src.subarray(33), 33 + chunk.length);
+      return new Blob([out], { type: 'image/png' });
+    }).catch(function () { return blob; });
+  }
+
   async function pasteStructure() {
     var k = ketcherApi();
     if (!k || !state.clip || !state.clip.mol) return false;
     var before = atomIds(k);
-    var mol = shiftMol(state.clip.mol, 1, -1);
+    var existing = await getMol(false);
+    var off = pasteOffset(state.clip.mol, existing);
+    var mol = shiftMol(state.clip.mol, off.dx, off.dy);
     await gate(function () { return k.addFragment(mol); });
     restoreView(k);
     var after = atomIds(k);
@@ -924,6 +1046,38 @@
     toast('복사한 구조를 붙여넣었습니다 — 끌어서 위치를 옮기세요');
     canvasLookup();
     return true;
+  }
+
+  /* 붙여넣은 구조가 기존 구조와 포개지지 않도록 오른쪽(또는 아랭 줄) 빈 자리를 찾습니다. */
+  function pasteOffset(clipMol, existingMol) {
+    var cb = bboxMol(clipMol);
+    var eb = existingMol ? bboxMol(existingMol) : null;
+    var gap = 1.4;                       /* 결합 길이의 1.4배만큼 띄웁니다 */
+    if (!cb || !eb) return { dx: gap, dy: 0 };
+    if (eb.maxX - eb.minX > 14) {         /* 이미 가로로 넓으면 아래 줄로 내림 */
+      return { dx: 0, dy: (eb.minY - gap) - cb.maxY };
+    }
+    return { dx: (eb.maxX + gap) - cb.minX, dy: eb.maxY - cb.maxY };
+  }
+
+  function bboxMol(mol) {
+    var lines = String(mol || '').split(/\r?\n/);
+    var cIdx = 3;
+    while (cIdx < lines.length && !/V2000|V3000/.test(lines[cIdx])) cIdx++;
+    if (cIdx >= lines.length) return null;
+    var na = parseInt(lines[cIdx].slice(0, 3), 10) || 0;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = cIdx + 1; i <= cIdx + na && i < lines.length; i++) {
+      var x = parseFloat(lines[i].slice(0, 10));
+      var y = parseFloat(lines[i].slice(10, 20));
+      if (!isFinite(x) || !isFinite(y)) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (minX === Infinity) return null;
+    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
   }
 
   function isEditableTarget(t) {
@@ -1308,7 +1462,7 @@
         if (!needEditor()) return;
         Promise.resolve(state.ketcher.aromatize()).then(function () {
           setTimeout(canvasLookup, 500);
-          toast('방향족 고리로 바꿨습니다');
+          toast('방향족 고리로 바꿨습니다 — 고리 안에 원(○)으로 표시됩니다');
         }).catch(function (err) {
           toast('방향족화할 고리가 없습니다', 'err');
         });
@@ -1526,6 +1680,9 @@
     copy: copyStructureImage,
     paste: pasteStructure,
     state: state,
-    load: loadEditor
+    load: loadEditor,
+    refresh: function () { if (state.editorReady) canvasLookup(); },
+    png: structurePng,
+    lastPng: function () { return state.lastPng || null; }
   };
 })();
