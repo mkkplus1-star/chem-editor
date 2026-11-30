@@ -591,6 +591,13 @@
     } catch (e) { /* 줌 실패는 그리기 기능에 영향 없음 */ }
   }
 
+  /* addFragment 뒤 Ketcher가 화면 배율·스크롤을 다시 잡는 경우가 있어 원래 배율로 되돌립니다. */
+  function restoreView(k) {
+    if (!k) return;
+    setZoom(k, state.zoom);
+    try { if (k.editor && typeof k.editor.centerStruct === 'function') k.editor.centerStruct(); } catch (e) {}
+  }
+
   function loadEditor(force) {
     if (state.editorReady) return Promise.resolve(state.ketcher);
     if (state.editorLoading && !force) return state._editorPromise;
@@ -906,6 +913,7 @@
     var before = atomIds(k);
     var mol = shiftMol(state.clip.mol, 1, -1);
     await gate(function () { return k.addFragment(mol); });
+    restoreView(k);
     var after = atomIds(k);
     var set = Object.create(null);
     before.forEach(function (id) { set[id] = true; });
@@ -1090,37 +1098,97 @@
 
   var LABEL_PICKS = ['Si', 'CF3', 'COOH', 'OMe', 'tBu', 'NH2', 'NO2', 'CN', 'OEt', 'Ph', 'Ac', 'Boc'];
 
-  function ketForLabel(label) {
+  function ketForLabel(label, pos) {
+    var at = [pos ? pos.x : 0, pos ? pos.y : 0, 0];
     var atom = ELEMENTS_SET[label]
-      ? { label: label, location: [0, 0, 0] }
-      : { label: 'C', alias: label, location: [0, 0, 0] };
+      ? { label: label, location: at }
+      : { label: 'C', alias: label, location: at };
     return JSON.stringify({
       root: { nodes: [{ $ref: 'mol0' }] },
       mol0: { type: 'molecule', atoms: [atom], bonds: [] }
     });
   }
 
+  /* 현재 구조의 좌표 범위 — 라벨을 구조 옆에 바로 놓기 위해 사용 */
+  function structBounds(k) {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+    try {
+      k.editor.struct().atoms.forEach(function (a) {
+        var p = a && a.pp;
+        if (!p || !isFinite(p.x) || !isFinite(p.y)) return;
+        n++;
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+    } catch (e) { n = 0; }
+    return n ? { minX: minX, minY: minY, maxX: maxX, maxY: maxY } : null;
+  }
+
   function placeLabel(label) {
     var k = state.ketcher;
     if (!k) return Promise.resolve(false);
-    var before = atomIds(k);
-    state.suppressUntil = Date.now() + 2000;
-    return gate(function () { return k.addFragment(ketForLabel(label)); }).then(function () {
-      return new Promise(function (res) { setTimeout(res, 450); });
-    }).then(function () {
-      var after = atomIds(k), seen = Object.create(null), added = [];
-      before.forEach(function (id) { seen[id] = true; });
-      after.forEach(function (id) { if (!seen[id]) added.push(id); });
-      var c = chem();
-      if (c) c.tool('select');
-      try { if (added.length) k.editor.selection({ atoms: added }); } catch (e) {}
-      state.suppressUntil = Date.now() + 800;
-      toast('"' + label + '" 을(를) 캔버스에 놓았습니다 — 선택된 원자를 끌어 위치를 옮기세요');
-      return true;
-    }).catch(function (e) {
-      toast('라벨을 놓지 못했습니다: ' + (e && e.message ? e.message : e), 'err');
-      return false;
-    });
+
+    /* 구조가 이미 있으면 편집기 모델에 원자를 직접 하나 더합니다.
+     * (addFragment/setMolecule 같은 변환 경로는 떨어진 원자를 멀찍이 배치하고 화면 배율까지 바꿔 버립니다.)
+     */
+    var made = false, pos = null;
+    try {
+      var st = k.editor.struct();
+      var ids = atomIds(k);
+      if (ids.length) {
+        var b = structBounds(k);
+        pos = b ? { x: b.maxX + 1.8, y: (b.minY + b.maxY) / 2 } : { x: 0, y: 0 };
+        var AtomCtor = Object.getPrototypeOf(st.atoms.get(ids[0])).constructor;
+        var atom = new AtomCtor(ELEMENTS_SET[label] ? { label: label } : { label: 'C', alias: label });
+        var id = st.atoms.add(atom);
+        try { st.atomSetPos(id, pos); } catch (e) { if (atom.pp) { atom.pp.x = pos.x; atom.pp.y = pos.y; } }
+        k.editor.struct(st.clone());   /* 모델을 다시 그립니다 */
+        made = true;
+      }
+    } catch (e) { made = false; }
+
+    if (!made) {
+      /* 빈 캔버스: 원자 하나짜리 구조를 넣으면 화면 가운데에 놓입니다 */
+      return setMoleculeSafe(ketForLabel(label, { x: 0, y: 0 })).then(function () {
+        return new Promise(function (res) { setTimeout(res, 350); });
+      }).then(function () {
+        selectAt({ x: 0, y: 0 }, label);
+        toast('"' + label + '" 을(를) 캔버스에 놓았습니다 — 원자를 끌어 위치를 옮기세요');
+        return true;
+      }).catch(function (e) {
+        toast('라벨을 놓지 못했습니다: ' + (e && e.message ? e.message : e), 'err');
+        return false;
+      });
+    }
+
+    var c = chem();
+    if (c) c.tool('select');
+    var target = pos;
+    setTimeout(function () {
+      selectAt(target);
+      toast('"' + label + '" 을(를) 캔버스에 놓았습니다 — 원자를 끌어 위치를 옮기세요');
+    }, 260);
+    return Promise.resolve(true);
+  }
+
+  /* 놓은 원자를 선택 상태로 만들어 바로 끌 수 있게 합니다 */
+  function selectAt(pos, label) {
+    var k = state.ketcher;
+    if (!k || !pos) return;
+    var picked = [];
+    try {
+      k.editor.struct().atoms.forEach(function (a, id) {
+        var p = a && a.pp;
+        if (!p) return;
+        if (Math.abs(p.x - pos.x) < 0.6 && Math.abs(p.y - pos.y) < 0.6) {
+          if (label && a.alias && a.alias !== label && a.label !== label) return;
+          picked.push(id);
+        }
+      });
+      if (picked.length) k.editor.selection({ atoms: picked });
+    } catch (e) { /* 선택 실패해도 배치는 됨 */ }
   }
 
   function openDirectInput() {
