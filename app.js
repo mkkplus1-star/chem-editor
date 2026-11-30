@@ -1,5 +1,6 @@
 /* 화학구조 편집기 · 물성 검색 — app.js
  * 구성: 내장 사전(compounds.js) → PubChem PUG REST / PUG View → Ketcher(iframe) 에디터
+ * 에디터 UI는 이 페이지의 한국어 팔레트가 담당하고, iframe 안의 Ketcher 는 캔버스만 남깁니다.
  */
 (function () {
   'use strict';
@@ -10,10 +11,9 @@
   var KETCHER_SRC = 'ketcher/index.html';
 
   /* ---------------------------------------------------- ACS Document 1996 스타일
-   * Ketcher 3.21 내장 "ACS style" 프리셋과 같은 값입니다(설정 → Bonds/Atoms → ACS).
+   * Ketcher 3.21 내장 "ACS style" 프리셋과 같은 값입니다.
    * 흑백 구조식(atomColoring off), Arial 10pt, 결합 길이 14.4pt(0.2인치),
    * 이중결합 간격 18%, 선 두께 0.6pt, 웨지 2pt, 해시 2.5pt, 내보내기 600dpi.
-   * 이 설정은 캔버스 렌더링과 PNG/SVG 내보내기에 함께 적용됩니다.
    */
   var ACS_SETTINGS = {
     atomColoring: false,
@@ -27,15 +27,18 @@
     hashSpacing: 2.5, hashSpacingUnit: 'pt',
     reactionComponentMarginSize: 1.6, reactionComponentMarginSizeUnit: 'pt',
     aromaticCircle: false,
+    /* 말단 탄소의 CH3 라벨을 숨깁니다 → ChemDraw식 골격선(skeletal formula).
+     * 'Heterro'는 헤테로 원자(OH, NH 등)의 수소만 표시합니다. */
+    showHydrogenLabels: 'Hetero',
     imageResolution: 600
   };
 
-  /* 화면 배율: ACS 기본 결합 길이(14.4pt)는 100%에서 화면에 작게 보이므로
-   * ChemDraw처럼 그리기 편하도록 200%로 열어 줍니다(내보내기는 화학 단위라 영향 없음).
-   */
+  /* 화면 배율: ACS 기본 결합 길이(14.4pt)는 100%에서 작게 보이므로 200%로 엽니다. */
   var EDITOR_ZOOM = 2;
+  var ZOOM_MIN = 0.5, ZOOM_MAX = 6;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var el = function (tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -58,7 +61,10 @@
     lastSmilesQueried: '',
     current: null,
     pendingSmiles: null,
-    seq: 0
+    seq: 0,
+    bond: 'single',
+    zoom: EDITOR_ZOOM,
+    clip: null            // 내부 클립보드 { mol, smiles, partial }
   };
 
   /* --------------------------------------------------------------- indexing */
@@ -201,8 +207,8 @@
     var box = $('#toasts');
     var t = el('div', 'toast' + (kind === 'err' ? ' err' : ''), esc(msg));
     box.appendChild(t);
-    setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 2400);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2800);
+    setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 3200);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3600);
   }
 
   function setStatus(msg, kind) {
@@ -331,7 +337,7 @@
         return [labels[i], vals && vals.length ? vals.join(' / ') : ''];
       });
       physCache[cid] = rows;
-      if (seq !== state.seq) return; // 오래된 요청 결과는 버린다
+      if (seq !== state.seq) return;
       render(rows);
     }).catch(function () { clearTimeout(timer); });
   }
@@ -412,12 +418,10 @@
       return;
     }
     if (!hit.exact && hit.entries.length) {
-      // 사전 부분일치 후보를 보여주면서, PubChem 검색도 함께 시도
       showCandidates(hit.entries);
       setStatus('사전에 정확히 일치하는 항목이 없습니다. 후보를 선택하거나 PubChem에서 찾는 중…');
     }
 
-    // PubChem: 이름 → (실패 시) SMILES
     var seq = ++state.seq;
     var signal = new AbortController().signal;
 
@@ -458,24 +462,32 @@
     });
   }
 
-  /* ---------------------------------------------- Ketcher conversion helper
-   * Ketcher의 Indigo 변환은 연속 호출 시 응답이 뒤바뀔 수 있어, 변환을 직렬화하고
-   * 포맷이 어긋나면 잠깐 쉬었다가 다시 요청한다.
-   */
-  var convChain = Promise.resolve();
-  function spaced(fn) {
-    var run = convChain.then(function () {
-      return fn().then(function (r) {
-        return new Promise(function (res) { setTimeout(function () { res(r); }, 160); });
-      });
-    });
-    convChain = run.catch(function () {});
-    return run;
+  /* ================================================================ 에디터 연동 */
+  function iframeEl() { return $('#editorHost iframe'); }
+
+  /* iframe 안의 브리지(ketcher/bridge.js) */
+  function chem() {
+    var f = iframeEl();
+    if (!f) return null;
+    try { return f.contentWindow.__chem || null; } catch (e) { return null; }
   }
+
+  function ketcherApi() { return state.ketcher; }
+
+  function spaced(minGap) {
+    var last = 0;
+    return function (fn) {
+      var wait = Math.max(0, last + (minGap || 120) - Date.now());
+      last = Date.now() + wait;
+      return new Promise(function (res) { setTimeout(res, wait); }).then(fn);
+    };
+  }
+  var gate = spaced(140);
+
   function getSmiles() {
     var k = state.ketcher, tries = 4;
     function attempt() {
-      return spaced(function () { return k.getSmiles(); }).then(function (r) {
+      return gate(function () { return k.getSmiles(); }).then(function (r) {
         var bad = !r || /V2000|V3000/.test(String(r));
         if (bad && --tries > 0) return attempt();
         return bad ? '' : String(r);
@@ -483,11 +495,11 @@
     }
     return attempt();
   }
-  function getMol() {
+  function getMol(v3000) {
     var k = state.ketcher, tries = 4;
     function attempt() {
-      return spaced(function () { return k.getMolfile(); }).then(function (r) {
-        var ok = r && /V2000|V3000/.test(String(r));
+      return gate(function () { return k.getMolfile(v3000 ? 'v3000' : 'v2000'); }).then(function (r) {
+        var ok = r && (/V2000/.test(String(r)) || (v3000 && /V3000/.test(String(r))));
         if (!ok && --tries > 0) return attempt();
         return ok ? String(r) : '';
       });
@@ -495,7 +507,6 @@
     return attempt();
   }
 
-  /* -------------------------------------------------------------- Ketcher IO */
   function waitForKetcher(iframe, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var t0 = Date.now();
@@ -504,12 +515,23 @@
         var k = null;
         try { k = iframe.contentWindow && iframe.contentWindow.ketcher; }
         catch (e) { crossOrigin = true; }
-        if (k && typeof k.getSmiles === 'function') return resolve(k);
+        if (k && typeof k.getSmiles === 'function') {
+          var br = null;
+          try { br = iframe.contentWindow.__chem; } catch (e2) { br = null; }
+          if (br && br.ready) return resolve(k);
+        }
         if (crossOrigin) return reject(new Error('cross-origin'));
         if (Date.now() - t0 > (timeoutMs || 90000)) return reject(new Error('timeout'));
-        setTimeout(tick, 250);
+        setTimeout(tick, 200);
       })();
     });
+  }
+
+  function setEditorState(text, kind) {
+    var node = $('#editorState');
+    if (!node) return;
+    node.textContent = text;
+    node.className = 'editor-state' + (kind ? ' ' + kind : '');
   }
 
   function showEditorLoading() {
@@ -520,6 +542,7 @@
       '<p>최초 1회는 내려받는 데 시간이 걸릴 수 있습니다 (약 9MB).</p>' +
       '<div class="skeleton" style="width:200px"></div>';
     host.appendChild(ph);
+    setEditorState('불러오는 중…', 'busy');
   }
 
   function showEditorError(msg) {
@@ -529,64 +552,43 @@
     ph.innerHTML = '<div class="ph-icon">⚠️</div><h3>편집기를 열지 못했습니다</h3><p>' + esc(msg) + '</p>' +
       '<button class="btn primary" id="btnRetryEditor">다시 시도</button>';
     host.appendChild(ph);
+    setEditorState('열기 실패', 'idle');
     $('#btnRetryEditor').addEventListener('click', function () { loadEditor(true); });
   }
 
-  /* 편집기 기본값: ACS 흑백 스타일 + 기본 도구 = Single Bond (ChemDraw식 클릭 그리기)
-   * Ketcher 3.21은 settingsService.loadPreset('acs')로 내장 ACS 프리셋을 적용한다.
-   * (구버전 번들을 위해 setSettings 경로도 남겨 둔다.)
-   */
+  /* ACS 흑백 스타일 + 말단 CH3 숨김 + 기본 도구 = 단일 결합 */
   function legacySetSettings(k) {
     return (typeof k.setSettings === 'function')
       ? Promise.resolve(k.setSettings(ACS_SETTINGS)).catch(function () { return null; })
       : Promise.resolve(null);
   }
 
-  function acsPreset(k) {
+  function applyStyle(k) {
     var ss = k.settingsService;
+    var chain = Promise.resolve();
     if (ss && typeof ss.loadPreset === 'function') {
-      var ok = false;
-      try {
-        var list = typeof ss.getAvailablePresets === 'function' ? ss.getAvailablePresets() : ['acs'];
-        ok = !list || list.indexOf('acs') !== -1;
-      } catch (e) { ok = true; }
-      if (ok) {
-        return Promise.resolve(ss.loadPreset('acs')).then(function () {
-          /* ACS 1996은 방향족 고리를 케쿨레(홑·겹 교대) 결합으로 표기한다 */
-          return (typeof ss.updateSettings === 'function')
-            ? Promise.resolve(ss.updateSettings({ aromaticCircle: false })).catch(function () { return null; })
-            : null;
-        }).catch(function () { return legacySetSettings(k); });
-      }
+      chain = Promise.resolve(ss.loadPreset('acs')).catch(function () { return legacySetSettings(k); });
+    } else {
+      chain = legacySetSettings(k);
     }
-    return legacySetSettings(k);
-  }
-
-  function applyEditorDefaults(k) {
-    return acsPreset(k).then(function () {
-      selectBondTool();
-      setTimeout(selectBondTool, 400);
-      setTimeout(selectBondTool, 1200);
-      setEditorZoom(k);
-      state.styleApplied = true;
-      document.dispatchEvent(new CustomEvent('editorstyle', { detail: { acs: true } }));
+    return chain.then(function () {
+      if (ss && typeof ss.updateSettings === 'function') {
+        return Promise.resolve(ss.updateSettings({
+          aromaticCircle: false,       /* 방향족 고리는 케쿨레(홑·겹 교대) 표기 */
+          showHydrogenLabels: 'Hetero', /* 말단 탄소 CH3 라벨 숨김 (골격선) */
+          carbonExplicitly: false
+        })).catch(function () { return null; });
+      }
+      return null;
     });
   }
 
-  function setEditorZoom(k) {
+  function setZoom(k, z) {
+    state.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
     try {
-      if (k.editor && typeof k.editor.zoom === 'function') k.editor.zoom(EDITOR_ZOOM);
-      else if (typeof k.setZoom === 'function') k.setZoom(EDITOR_ZOOM);
+      if (k.editor && typeof k.editor.zoom === 'function') k.editor.zoom(state.zoom);
+      else if (typeof k.setZoom === 'function') k.setZoom(state.zoom);
     } catch (e) { /* 줌 실패는 그리기 기능에 영향 없음 */ }
-  }
-
-  function selectBondTool() {
-    var iframe = $('#editorHost iframe');
-    var doc = iframe && iframe.contentDocument;
-    if (!doc) return;
-    var btn = doc.querySelector('[data-testid="bonds"]');
-    if (!btn) return;
-    if (String(btn.className || '').indexOf('selected') === -1) btn.click();
   }
 
   function loadEditor(force) {
@@ -597,8 +599,8 @@
 
     var iframe = document.createElement('iframe');
     iframe.src = KETCHER_SRC;
-    iframe.title = '화학구조 편집기 (Ketcher)';
-    iframe.setAttribute('allow', 'clipboard-write');
+    iframe.title = '화학구조 편집기';
+    iframe.setAttribute('allow', 'clipboard-write; clipboard-read');
     var host = $('#editorHost');
     host.innerHTML = '';
     host.appendChild(iframe);
@@ -607,10 +609,13 @@
       state.ketcher = k;
       state.editorReady = true;
       state.editorLoading = false;
-      try {
-        k.editor.subscribe('change', function () { onCanvasChange(); });
-      } catch (e) { /* 구독 실패해도 수동 조회 버튼이 있다 */ }
-      return applyEditorDefaults(k).then(function () {
+      attachEditorKeys(iframe);
+      try { k.editor.subscribe('change', function () { onCanvasChange(); }); } catch (e) { /* 수동 조회 버튼이 있음 */ }
+      return applyStyle(k).then(function () {
+        var br = chem();
+        if (br) br.bond('single');
+        setZoom(k, EDITOR_ZOOM);
+        setEditorState('사용 가능', '');
         var pending = state.pendingSmiles || (state.current && state.current.smiles);
         if (pending) return setMoleculeSafe(pending).then(function () { return k; });
         return k;
@@ -715,7 +720,7 @@
     state.suppressUntil = Date.now() + 3000;
     return k.setMolecule(struct).then(function () {
       try { k.editor.clearHistory(); } catch (e) {}
-      setEditorZoom(k);
+      setZoom(k, state.zoom);
       state.suppressUntil = Date.now() + 2000;
       return getSmiles().then(function (s) { state.lastSmilesQueried = s || ''; });
     }).catch(function (e) {
@@ -732,7 +737,237 @@
     }
   }
 
-  /* ---------------------------------------------------------------- exports */
+  /* ------------------------------------------------------------- MOL 유틸 */
+  function pad3(n) { return String(n).padStart(3, ' '); }
+
+  /* 선택한 원자만 남긴 MOL(V2000) 만들기 — 선택 부분만 이미지로 복사할 때 사용 */
+  function subMol(mol, ids) {
+    var keep = Object.create(null);
+    for (var i = 0; i < ids.length; i++) keep[ids[i]] = true;
+    var lines = String(mol).split(/\r?\n/);
+    var cIdx = 3;
+    while (cIdx < lines.length && !/V2000|V3000/.test(lines[cIdx])) cIdx++;
+    if (cIdx >= lines.length || /V3000/.test(lines[cIdx])) return mol;
+    var na = parseInt(lines[cIdx].slice(0, 3), 10) || 0;
+    var nb = parseInt(lines[cIdx].slice(3, 6), 10) || 0;
+    var atoms = lines.slice(cIdx + 1, cIdx + 1 + na);
+    var bonds = lines.slice(cIdx + 1 + na, cIdx + 1 + na + nb);
+    var tail = lines.slice(cIdx + 1 + na + nb);
+
+    var map = Object.create(null), outAtoms = [];
+    for (var a = 0; a < na; a++) {
+      if (keep[a]) { map[a + 1] = outAtoms.length + 1; outAtoms.push(atoms[a]); }
+    }
+    if (!outAtoms.length) return '';
+
+    var outBonds = [];
+    bonds.forEach(function (l) {
+      var b = parseInt(l.slice(0, 3), 10), e = parseInt(l.slice(3, 6), 10);
+      if (map[b] && map[e]) outBonds.push(pad3(map[b]) + pad3(map[e]) + l.slice(6));
+    });
+
+    var props = [];
+    tail.forEach(function (l) {
+      var m = l.match(/^M  (CHG|ISO|RAD)(.*)$/);
+      if (m) {
+        var nums = m[2].trim().split(/\s+/).map(Number);
+        var n = nums[0] || 0, kept = [];
+        for (var p = 0; p < n; p++) {
+          var ai = nums[1 + p * 2], val = nums[2 + p * 2];
+          if (map[ai]) kept.push(pad3(map[ai]) + pad3(val));
+        }
+        if (kept.length) props.push('M  ' + m[1] + pad3(kept.length) + kept.join(''));
+        return;
+      }
+      if (/^M  (STY|SAL|SMT|SBL|APO|ALS|SUB|UNS|RBC|SPL|SDI|SDD|SCD|SED|SST|SAP|SGH|SGP|RGP|CLS|RAS|REG|LOG|LIN|LIN1|LIN2|EXT)/.test(l)) return;
+      if (/^M  (END|OFF)\b/.test(l) || !l.trim()) return;
+      props.push(l);
+    });
+
+    var head = lines.slice(0, cIdx);
+    var counts = pad3(outAtoms.length) + pad3(outBonds.length) + '  0  0  0  0  0  0  0  0999 V2000';
+    return head.concat([counts], outAtoms, outBonds, props, ['M  END', '']).join('\n');
+  }
+
+  /* MOL 좌표를 살짝 이동 — 붙여넣기 오프셋 */
+  function shiftMol(mol, dx, dy) {
+    var lines = String(mol).split(/\r?\n/);
+    var cIdx = 3;
+    while (cIdx < lines.length && !/V2000|V3000/.test(lines[cIdx])) cIdx++;
+    if (cIdx >= lines.length || /V3000/.test(lines[cIdx])) return mol;
+    var na = parseInt(lines[cIdx].slice(0, 3), 10) || 0;
+    for (var i = cIdx + 1; i <= cIdx + na && i < lines.length; i++) {
+      var l = lines[i];
+      var x = parseFloat(l.slice(0, 10)), y = parseFloat(l.slice(10, 20));
+      if (!isFinite(x) || !isFinite(y)) continue;
+      lines[i] = (x + dx).toFixed(4).padStart(10) + (y + dy).toFixed(4).padStart(10) + l.slice(20);
+    }
+    return lines.join('\n');
+  }
+
+  function selectionIds(k) {
+    try {
+      var sel = k.editor.selection();
+      if (!sel || !sel.atoms) return null;
+      var a = sel.atoms;
+      if (Array.isArray(a)) return a.slice();
+      if (typeof a.keys === 'function') return Array.prototype.slice.call(a.keys());
+      return null;
+    } catch (e) { return null; }
+  }
+
+  function atomIds(k) {
+    var out = [];
+    try { k.editor.struct().atoms.forEach(function (a, id) { out.push(id); }); } catch (e) {}
+    return out;
+  }
+
+  /* --------------------------------------------------------------- clipboard */
+  async function copyStructureImage() {
+    var k = ketcherApi();
+    if (!k) { toast('먼저 구조 편집기를 열어 주세요', 'err'); return false; }
+    var ids = selectionIds(k);
+    var partial = !!(ids && ids.length);
+    var mol = await getMol(false);
+    if (!mol) { toast('복사할 구조가 없습니다. 먼저 구조를 그려 주세요.', 'err'); return false; }
+    if (partial) {
+      var sub = subMol(mol, ids);
+      if (sub) mol = sub;
+    }
+    var smiles = '';
+    try { smiles = await getSmiles(); } catch (e) {}
+    state.clip = { mol: mol, smiles: smiles, partial: partial, at: Date.now() };
+
+    var blob = await highResPng(k, mol);
+    if (!blob) { toast('이미지를 만들지 못했습니다', 'err'); return false; }
+
+    var ok = false;
+    try {
+      if (navigator.clipboard && typeof window.ClipboardItem === 'function') {
+        await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+
+    if (ok) {
+      toast('클립보드에 이미지가 복사되었습니다 (PPT 등에 Ctrl+V로 붙여넣기 가능)');
+      return true;
+    }
+    download(blob, fileBase() + '.png');
+    toast('이 브라우저에서는 클립보드 이미지를 쓸 수 없어 PNG 파일로 저장했습니다 — PPT에 파일을 끌어다 놓거나 삽입하세요', 'err');
+    return false;
+  }
+
+  async function highResPng(k, mol) {
+    /* 1) 벡터(SVG)를 받아 캔버스에서 3배 해상도로 래스터화 → PPT 확대에도 선명 */
+    var svg = await gate(function () { return k.generateImage(mol, { outputFormat: 'svg' }); }).catch(function () { return null; });
+    if (svg) {
+      var hi = await rasterize(svg, 3);
+      if (hi) return hi;
+    }
+    /* 2) 실패하면 기본 PNG */
+    var blob = await gate(function () {
+      return k.generateImage(mol, { outputFormat: 'png' });
+    }).catch(function () { return null; });
+    return blob;
+  }
+
+  function rasterize(svgBlob, scale) {
+    return svgBlob.text().then(function (text) {
+      var wm = text.match(/<svg[^>]*?\swidth="([\d.]+)/);
+      var hm = text.match(/<svg[^>]*?\sheight="([\d.]+)/);
+      var vb = text.match(/viewBox="([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)[\s,]+([\d.\-]+)"/);
+      var w = wm ? parseFloat(wm[1]) : 0;
+      var h = hm ? parseFloat(hm[1]) : 0;
+      if ((!w || !h) && vb) { w = parseFloat(vb[3]); h = parseFloat(vb[4]); }
+      if (!w || !h) return null;
+      var url = URL.createObjectURL(svgBlob);
+      return new Promise(function (res) {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var c = document.createElement('canvas');
+            c.width = Math.round(w * scale);
+            c.height = Math.round(h * scale);
+            var g = c.getContext('2d');
+            g.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(function (blob) { URL.revokeObjectURL(url); res(blob); }, 'image/png');
+          } catch (e) { URL.revokeObjectURL(url); res(null); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); res(null); };
+        img.src = url;
+      });
+    }).catch(function () { return null; });
+  }
+
+  async function pasteStructure() {
+    var k = ketcherApi();
+    if (!k || !state.clip || !state.clip.mol) return false;
+    var before = atomIds(k);
+    var mol = shiftMol(state.clip.mol, 1, -1);
+    await gate(function () { return k.addFragment(mol); });
+    var after = atomIds(k);
+    var set = Object.create(null);
+    before.forEach(function (id) { set[id] = true; });
+    var added = after.filter(function (id) { return !set[id]; });
+    try {
+      if (added.length) k.editor.selection({ atoms: added });
+    } catch (e) {}
+    toast('복사한 구조를 붙여넣었습니다 — 끌어서 위치를 옮기세요');
+    canvasLookup();
+    return true;
+  }
+
+  function isEditableTarget(t) {
+    if (!t) return false;
+    var tag = (t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable === true) {
+      /* Ketcher 는 붙여넣기용 숨은 textarea(cliparea, 0x0)를 쓰므로 편집 필드로 보지 않습니다 */
+      if (t.classList && t.classList.contains('cliparea')) return false;
+      var r = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+      if (r && r.width === 0 && r.height === 0) return false;
+      return true;
+    }
+    return false;
+  }
+
+  function hasTextSelection() {
+    try {
+      var s = window.getSelection();
+      if (s && String(s).trim()) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function attachEditorKeys(iframe) {
+    var doc = null;
+    try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+    if (!doc) return;
+    if (doc.__chemKeysBound) return;
+    doc.__chemKeysBound = true;
+    doc.addEventListener('keydown', function (e) { globalKey(e); }, true);
+  }
+
+  function globalKey(e) {
+    var mod = e.ctrlKey || e.metaKey;
+    if (!mod || e.altKey) return;
+    var key = String(e.key || '').toLowerCase();
+    if (key !== 'c' && key !== 'v') return;
+    if (isEditableTarget(e.target) || hasTextSelection()) return;
+    if (!state.editorReady) return;
+    if (key === 'c') {
+      e.preventDefault(); e.stopPropagation();
+      copyStructureImage();
+      return;
+    }
+    if (state.clip && state.clip.mol) {
+      e.preventDefault(); e.stopPropagation();
+      pasteStructure();
+    }
+    /* 내부 클립보드가 없으면 Ketcher 기본 붙여넣기(SMILES 등)에 맡깁니다 */
+  }
+
+  /* ------------------------------------------------------------------ exports */
   function copyText(text, okMsg) {
     if (!text) { toast('복사할 내용이 없습니다', 'err'); return; }
     var done = function () { toast(okMsg || '복사했습니다'); };
@@ -770,9 +1005,9 @@
   function exportImage(fmt) {
     if (!needEditor()) return;
     var k = state.ketcher;
-    getMol().then(function (mol) {
+    getMol(false).then(function (mol) {
       if (!mol) throw new Error('구조를 읽지 못했습니다');
-      return spaced(function () { return k.generateImage(mol, { outputFormat: fmt, backgroundColor: '255,255,255' }); });
+      return gate(function () { return k.generateImage(mol, { outputFormat: fmt, backgroundColor: '255,255,255' }); });
     }).then(function (blob) {
       if (!blob || !blob.size) throw new Error('빈 이미지');
       download(blob, fileBase() + '.' + fmt);
@@ -782,60 +1017,14 @@
     });
   }
 
-  function openExport() {
-    if (!needEditor()) return;
-    var k = state.ketcher;
-    var pSmiles = getSmiles();
-    var pMol = getMol();
-    Promise.all([pSmiles, pMol]).then(function (r) {
-      var smiles = r[0] || '', mol = r[1] || '';
-      var base = fileBase();
-      var back = el('div', 'modal-back');
-      back.innerHTML =
-        '<div class="modal"><div class="modal-head"><h3>구조 내보내기</h3>' +
-        '<button class="btn sm ghost" data-close>✕</button></div>' +
-        '<div class="modal-body">' +
-        '<div class="section-title" style="margin-top:0">SMILES</div>' +
-        '<code style="display:block;font-family:var(--mono);font-size:11.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;word-break:break-all;margin-bottom:8px">' + (esc(smiles) || '—') + '</code>' +
-        '<div style="display:flex;gap:6px;margin-bottom:14px"><button class="btn sm" id="exCopySmi">SMILES 복사</button>' +
-        '<button class="btn sm" id="exSaveSmi">.smi 파일 저장</button></div>' +
-        '<div class="section-title">MOL (V2000)</div>' +
-        '<textarea id="exMol" readonly style="height:120px">' + esc(mol) + '</textarea>' +
-        '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" id="exCopyMol">MOL 복사</button>' +
-        '<button class="btn sm" id="exSaveMol">.mol 파일 저장</button></div>' +
-        '<div class="section-title">이미지</div>' +
-        '<div style="display:flex;gap:6px"><button class="btn sm" id="exPng">PNG 저장</button>' +
-        '<button class="btn sm" id="exSvg">SVG 저장</button></div>' +
-        '</div><div class="modal-foot"><button class="btn" data-close>닫기</button></div></div>';
-      document.body.appendChild(back);
-      back.addEventListener('click', function (e) {
-        if (e.target === back || e.target.hasAttribute('data-close') || e.target.closest('[data-close]')) back.remove();
-      });
-      $('#exCopySmi', back).addEventListener('click', function () { copyText(smiles, 'SMILES를 복사했습니다'); });
-      $('#exCopyMol', back).addEventListener('click', function () { copyText(mol, 'MOL 파일을 복사했습니다'); });
-      $('#exSaveSmi', back).addEventListener('click', function () {
-        download(new Blob([smiles + '\n'], { type: 'chemical/x-daylight-smiles' }), base + '.smi');
-        toast('SMILES 파일을 저장했습니다');
-      });
-      $('#exSaveMol', back).addEventListener('click', function () {
-        download(new Blob([mol], { type: 'chemical/x-mdl-molfile' }), base + '.mol');
-        toast('MOL 파일을 저장했습니다');
-      });
-      $('#exPng', back).addEventListener('click', function () { exportImage('png'); });
-      $('#exSvg', back).addEventListener('click', function () { exportImage('svg'); });
-    }).catch(function (e) {
-      toast('내보내기 실패: ' + (e && e.message ? e.message : e), 'err');
-    });
-  }
-
   /* ------------------------------------------------------------------ modal */
   function openImport() {
     var back = el('div', 'modal-back');
     back.innerHTML =
-      '<div class="modal"><div class="modal-head"><h3>구조 가져오기 (SMILES / MOL)</h3>' +
+      '<div class="modal"><div class="modal-head"><h3>구조 불러오기 (SMILES / MOL)</h3>' +
       '<button class="btn sm ghost" data-close>✕</button></div>' +
       '<div class="modal-body">' +
-      '<p style="margin:0 0 8px;font-size:12.5px;color:#64748b">SMILES 문자열 또는 MOL/SDF 파일 내용을 붙여넣으세요. ' +
+      '<p style="margin:0 0 8px;font-size:12.5px;color:#64748b">SMILES 문자열이나 MOL/SDF 파일 내용을 붙여넣으세요. ' +
       '<label class="file-btn">파일 선택<input type="file" id="molFile" accept=".mol,.sdf,.smi,.txt" class="hidden"></label></p>' +
       '<textarea id="importText" placeholder="예) CC(=O)Oc1ccccc1C(=O)O  또는  MOL 파일 전문"></textarea>' +
       '</div><div class="modal-foot"><button class="btn" data-close>취소</button>' +
@@ -857,13 +1046,139 @@
       var txt = ta.value.trim();
       if (!txt) { toast('내용을 입력해 주세요', 'err'); return; }
       if (!needEditor()) { back.remove(); return; }
-      var isMol = /V2000|V3000/.test(txt) || /\n\s*\n/.test(txt) && txt.split('\n').length > 4;
+      var isMol = /V2000|V3000/.test(txt) || (/\n\s*\n/.test(txt) && txt.split('\n').length > 4);
       setMoleculeSafe(txt).then(function () {
         toast(isMol ? 'MOL 파일을 불러왔습니다' : 'SMILES를 불러왔습니다');
         back.remove();
         setTimeout(canvasLookup, 600);
       });
     });
+  }
+
+  /* ------------------------------------------------------------------ 팔레트 */
+  function markActive(selector) {
+    $$('.pal-btn.active').forEach(function (b) { b.classList.remove('active'); });
+    var b = selector ? document.querySelector(selector) : null;
+    if (b) b.classList.add('active');
+  }
+
+  function whenReady(fn) {
+    if (state.editorReady) { try { fn(); } catch (e) {} return; }
+    loadEditor().then(function () { setTimeout(function () { try { fn(); } catch (e) {} }, 350); }).catch(function () {});
+  }
+
+  function paletteClick(e) {
+    var btn = e.target.closest('.pal-btn');
+    if (!btn) return;
+    var tool = btn.getAttribute('data-tool');
+    var bond = btn.getAttribute('data-bond');
+    var ring = btn.getAttribute('data-ring');
+    var atom = btn.getAttribute('data-atom');
+    var act = btn.getAttribute('data-act');
+
+    if (tool) {
+      markActive('.pal-btn[data-tool="' + tool + '"]');
+      whenReady(function () { var c = chem(); if (c) c.tool(tool); });
+      return;
+    }
+    if (bond) {
+      state.bond = bond;
+      markActive('.pal-btn[data-bond="' + bond + '"]');
+      whenReady(function () { var c = chem(); if (c) c.bond(bond); });
+      return;
+    }
+    if (ring) {
+      markActive('.pal-btn[data-ring="' + ring + '"]');
+      whenReady(function () {
+        var c = chem(); if (!c) return;
+        c.ring(Number(ring));
+        toast('캔버스를 클릭하면 고리가 놓입니다');
+      });
+      return;
+    }
+    if (atom) {
+      markActive('.pal-btn[data-atom="' + atom + '"]');
+      whenReady(function () {
+        var c = chem(); if (!c) return;
+        c.atom(atom);
+        toast(atom + ' 원자를 놓을 위치를 캔버스에서 클릭하세요');
+      });
+      return;
+    }
+    if (!act) return;
+
+    switch (act) {
+      case 'undo':
+        if (!needEditor()) return;
+        try { state.ketcher.editor.undo(); } catch (err) { toast('되돌리기 실패', 'err'); }
+        setTimeout(canvasLookup, 400);
+        break;
+      case 'redo':
+        if (!needEditor()) return;
+        try { state.ketcher.editor.redo(); } catch (err) { toast('다시 실행 실패', 'err'); }
+        setTimeout(canvasLookup, 400);
+        break;
+      case 'clear':
+        if (!needEditor()) return;
+        state.ketcher.setMolecule('').then(function () {
+          try { state.ketcher.editor.clearHistory(); } catch (err) {}
+          state.lastSmilesQueried = '';
+          renderEmpty('캔버스가 비어 있습니다. 구조를 그리면 물성이 자동으로 표시됩니다.');
+          toast('캔버스를 비웠습니다');
+        }).catch(function () {});
+        break;
+      case 'copy-image':
+        whenReady(function () { copyStructureImage(); });
+        break;
+      case 'png': exportImage('png'); break;
+      case 'svg': exportImage('svg'); break;
+      case 'smiles':
+        if (!needEditor()) return;
+        getSmiles().then(function (s) { copyText(s, 'SMILES를 복사했습니다: ' + s); });
+        break;
+      case 'mol':
+        if (!needEditor()) return;
+        getMol(false).then(function (m) { copyText(m, 'MOL 파일을 복사했습니다'); });
+        break;
+      case 'import':
+        if (!state.editorReady) { loadEditor().then(openImport).catch(function () {}); return; }
+        openImport();
+        break;
+      case 'lookup':
+        if (!needEditor()) return;
+        state.lastSmilesQueried = '';
+        canvasLookup();
+        toast('캔버스 구조로 다시 조회합니다');
+        break;
+      case 'zoom-in':
+        if (!needEditor()) return;
+        setZoom(state.ketcher, state.zoom * 1.5);
+        toast('확대 ' + Math.round(state.zoom * 100) + '%');
+        break;
+      case 'zoom-out':
+        if (!needEditor()) return;
+        setZoom(state.ketcher, state.zoom / 1.5);
+        toast('축소 ' + Math.round(state.zoom * 100) + '%');
+        break;
+    }
+  }
+
+  /* 팔레트 활성 표시를 Ketcher 상태와 맞춥니다 */
+  var toolPoll = null;
+  function startToolPoll() {
+    if (toolPoll) return;
+    toolPoll = setInterval(function () {
+      if (!state.editorReady) return;
+      var c = chem();
+      if (!c) return;
+      var id = c.activeTool && c.activeTool();
+      if (!id) return;
+      if (id === 'select-rectangle' || id === 'select-lasso') markActive('.pal-btn[data-tool="select"]');
+      else if (id === 'erase') markActive('.pal-btn[data-tool="erase"]');
+      else if (id === 'hand') markActive('.pal-btn[data-tool="hand"]');
+      else if (id === 'chain') markActive('.pal-btn[data-tool="chain"]');
+      else if (id === 'bonds' || id === 'single-bond') markActive('.pal-btn[data-bond="' + state.bond + '"]');
+    }, 800);
   }
 
   /* ------------------------------------------------------------------ wire up */
@@ -913,58 +1228,22 @@
     checkEnv();
     buildQuickChips();
     buildDatalist();
+    setEditorState('편집기 열기 전', 'idle');
     $('#infoBody').addEventListener('click', onInfoClick);
+    $('#palette').addEventListener('click', paletteClick);
 
     $('#searchForm').addEventListener('submit', function (e) {
       e.preventDefault();
       search($('#q').value);
     });
     $('#btnLoadEditor').addEventListener('click', function () {
-      loadEditor().then(function () { toast('편집기가 준비되었습니다'); }).catch(function () {});
-    });
-    $('#btnClear').addEventListener('click', function () {
-      if (!needEditor()) return;
-      state.ketcher.setMolecule('').then(function () {
-        try { state.ketcher.editor.clearHistory(); } catch (e) {}
-        state.lastSmilesQueried = '';
-        renderEmpty('캔버스가 비어 있습니다. 구조를 그리면 물성이 자동으로 표시됩니다.');
-        toast('캔버스를 비웠습니다');
+      loadEditor().then(function () {
+        toast('편집기가 준비되었습니다 — 왼쪽 도구를 골라 캔버스를 클릭해 보세요');
+        startToolPoll();
       }).catch(function () {});
     });
-    $('#btnUndo').addEventListener('click', function () {
-      if (!needEditor()) return;
-      try { state.ketcher.editor.undo(); } catch (e) { toast('되돌리기 실패', 'err'); }
-      setTimeout(canvasLookup, 400);
-    });
-    $('#btnRedo').addEventListener('click', function () {
-      if (!needEditor()) return;
-      try { state.ketcher.editor.redo(); } catch (e) { toast('다시 실행 실패', 'err'); }
-      setTimeout(canvasLookup, 400);
-    });
-    $('#btnImport').addEventListener('click', function () {
-      if (!state.editorReady) { toast('편집기를 먼저 열어 주세요', 'err'); loadEditor().then(openImport).catch(function () {}); return; }
-      openImport();
-    });
-    $('#btnExport').addEventListener('click', function () {
-      if (!state.editorReady) { toast('편집기를 먼저 열어 주세요', 'err'); loadEditor().then(openExport).catch(function () {}); return; }
-      openExport();
-    });
-    $('#btnExportSmiles').addEventListener('click', function () {
-      if (!needEditor()) return;
-      getSmiles().then(function (s) { copyText(s, 'SMILES를 복사했습니다: ' + s); });
-    });
-    $('#btnExportMol').addEventListener('click', function () {
-      if (!needEditor()) return;
-      getMol().then(function (m) { copyText(m, 'MOL 파일을 복사했습니다'); });
-    });
-    $('#btnPng').addEventListener('click', function () { exportImage('png'); });
-    $('#btnSvg').addEventListener('click', function () { exportImage('svg'); });
-    $('#btnLookup').addEventListener('click', function () {
-      if (!needEditor()) return;
-      state.lastSmilesQueried = '';
-      canvasLookup();
-      toast('캔버스 구조로 다시 조회합니다');
-    });
+
+    document.addEventListener('keydown', globalKey, true);
 
     // deep link: ?q=PGMEA 또는 #PGMEA
     var params = new URLSearchParams(location.search);
@@ -977,4 +1256,12 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* 자동화·디버그용 손잡이 (화면에는 영향 없음) */
+  window.__chemApp = {
+    copy: copyStructureImage,
+    paste: pasteStructure,
+    state: state,
+    load: loadEditor
+  };
 })();

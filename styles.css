@@ -82,10 +82,50 @@ body {
 
 /* editor */
 .editor-card { overflow: hidden; }
-.tools { display: flex; gap: 5px; flex-wrap: wrap; }
-.editor-host { position: relative; height: 660px; background: #fff; }
-@media (max-width: 1080px) { .editor-host { height: 560px; } }
-@media (max-width: 640px) { .editor-host { height: 460px; } }
+.editor-state { font-size: 11.5px; font-weight: 600; color: #0f766e; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 999px; padding: 3px 9px; }
+.editor-state.busy { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+.editor-state.idle { color: var(--ink-3); background: #f1f5f9; border-color: var(--line); }
+
+/* 도구 팔레트 — 아이콘 + 한글 라벨, 역할별 그룹 */
+.palette {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px;
+  padding: 9px 12px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #fdfefe 0%, #f7f9fc 100%);
+}
+.pal-group { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 0; border-right: 1px solid #e6ecf4; }
+.pal-group:last-child { border-right: 0; padding-right: 0; }
+.pal-title {
+  font-size: 10px; font-weight: 800; color: #5a6b82; background: #eef2f7;
+  border: 1px solid #e3e9f2; border-radius: 6px; padding: 2px 5px; white-space: nowrap; letter-spacing: -.01em;
+}
+.pal-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+.pal-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--line); background: #fff; border-radius: 8px;
+  padding: 5px 7px; cursor: pointer; font-family: inherit; color: #334155;
+  font-size: 11.5px; font-weight: 700; line-height: 1.1; transition: border-color .12s, background .12s, color .12s, box-shadow .12s;
+}
+.pal-btn i { font-style: normal; font-size: 13px; line-height: 1; color: #475569; min-width: 10px; text-align: center; }
+.pal-btn b { font-weight: 700; white-space: nowrap; letter-spacing: -.02em; }
+.pal-btn:hover { border-color: #9db4cf; background: #f8fbff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,.07); }
+.pal-btn:active { transform: translateY(1px); }
+.pal-btn.active { background: var(--accent-soft); border-color: #9cc0ff; color: #1d4ed8; box-shadow: inset 0 0 0 1px #cfe0ff; }
+.pal-btn.active i { color: #1d4ed8; }
+.pal-btn.strong { background: #eef4ff; border-color: #c9dbff; color: #1d4ed8; }
+.pal-btn.strong:hover { background: #e3edff; border-color: var(--accent); }
+.pal-btn.el i { font-family: var(--mono); font-weight: 800; font-size: 12.5px; }
+.palette-hint { width: 100%; font-size: 11px; color: var(--ink-3); padding: 0 2px; }
+
+.editor-host { position: relative; height: 520px; background: #fff; }
+@media (max-width: 1080px) { .editor-host { height: 470px; } }
+@media (max-width: 640px) { .editor-host { height: 360px; } }
+@media (max-width: 640px) {
+  .palette { padding: 8px 9px; gap: 5px 0; }
+  .pal-group { padding: 3px 7px 3px 0; }
+  .pal-btn { padding: 5px 6px; font-size: 11px; }
+  .pal-btn b { letter-spacing: -.03em; }
+  .pal-title { font-size: 9.5px; padding: 2px 4px; }
+}
 .editor-host iframe { width: 100%; height: 100%; border: 0; display: block; }
 .placeholder {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -190,7 +230,3 @@ a.link-btn { text-decoration: none; display: inline-flex; align-items: center; g
 .foot-links a:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .foot-links i { font-style: normal; color: var(--line); }
 
-/* 모바일에서는 보조 버튼을 '내보내기' 모달로 모읍니다 */
-@media (max-width: 640px) {
-  .tools .hide-sm { display: none; }
-}
