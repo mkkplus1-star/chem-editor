@@ -1057,7 +1057,7 @@
 
   /* ------------------------------------------------------------------ 팔레트 */
   function markActive(selector) {
-    $$('.pal-btn.active').forEach(function (b) { b.classList.remove('active'); });
+    $$('.tb.active, .pal-btn.active, .mob-tab.active').forEach(function (b) { b.classList.remove('active'); });
     var b = selector ? document.querySelector(selector) : null;
     if (b) b.classList.add('active');
   }
@@ -1067,8 +1067,106 @@
     loadEditor().then(function () { setTimeout(function () { try { fn(); } catch (e) {} }, 350); }).catch(function () {});
   }
 
+  /* n각 고리 팝업 */
+  function toggleRingMenu(open) {
+    var m = $('#ringMenu'), b = $('#ringMenuBtn');
+    if (!m || !b) return;
+    var show = (open === undefined) ? m.classList.contains('hidden') : !!open;
+    m.classList.toggle('hidden', !show);
+    b.classList.toggle('active', show);
+    b.setAttribute('aria-expanded', show ? 'true' : 'false');
+  }
+
+  /* ---------------------------------------------- 직접 입력: 라벨 · 치환기
+   * 원소 기호는 그 원자로, 나머지 문자열은 탄소에 붙은 약어(Ketcher alias)로 놓습니다.
+   */
+  var ELEMENTS = ('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn ' +
+    'Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd ' +
+    'Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th ' +
+    'Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
+
+  var ELEMENTS_SET = Object.create(null);
+  ELEMENTS.forEach(function (s) { ELEMENTS_SET[s] = true; });
+
+  var LABEL_PICKS = ['Si', 'CF3', 'COOH', 'OMe', 'tBu', 'NH2', 'NO2', 'CN', 'OEt', 'Ph', 'Ac', 'Boc'];
+
+  function ketForLabel(label) {
+    var atom = ELEMENTS_SET[label]
+      ? { label: label, location: [0, 0, 0] }
+      : { label: 'C', alias: label, location: [0, 0, 0] };
+    return JSON.stringify({
+      root: { nodes: [{ $ref: 'mol0' }] },
+      mol0: { type: 'molecule', atoms: [atom], bonds: [] }
+    });
+  }
+
+  function placeLabel(label) {
+    var k = state.ketcher;
+    if (!k) return Promise.resolve(false);
+    var before = atomIds(k);
+    state.suppressUntil = Date.now() + 2000;
+    return gate(function () { return k.addFragment(ketForLabel(label)); }).then(function () {
+      return new Promise(function (res) { setTimeout(res, 450); });
+    }).then(function () {
+      var after = atomIds(k), seen = Object.create(null), added = [];
+      before.forEach(function (id) { seen[id] = true; });
+      after.forEach(function (id) { if (!seen[id]) added.push(id); });
+      var c = chem();
+      if (c) c.tool('select');
+      try { if (added.length) k.editor.selection({ atoms: added }); } catch (e) {}
+      state.suppressUntil = Date.now() + 800;
+      toast('"' + label + '" 을(를) 캔버스에 놓았습니다 — 선택된 원자를 끌어 위치를 옮기세요');
+      return true;
+    }).catch(function (e) {
+      toast('라벨을 놓지 못했습니다: ' + (e && e.message ? e.message : e), 'err');
+      return false;
+    });
+  }
+
+  function openDirectInput() {
+    var back = el('div', 'modal-back');
+    back.innerHTML =
+      '<div class="modal modal-narrow"><div class="modal-head"><h3>직접 입력 — 원자 라벨 · 치환기</h3>' +
+      '<button class="btn sm ghost" data-close>✕</button></div>' +
+      '<div class="modal-body">' +
+      '<p class="di-help">적고 싶은 라벨을 입력하세요. 원소 기호(<b>Si · Al · Li</b> …)는 그 원자로, ' +
+      '나머지(<b>CF3 · COOH · OMe</b> …)는 <b>치환기 약어</b>로 캔버스에 놓입니다.</p>' +
+      '<input id="diLabel" class="di-input" type="text" maxlength="12" autocomplete="off" ' +
+      'placeholder="예) Si   CF3   COOH   OMe   tBu   NO2" aria-label="라벨">' +
+      '<div class="di-chips" id="diChips">' + LABEL_PICKS.map(function (s) {
+        return '<button type="button" class="chip" data-label="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="di-note">놓은 뒤에는 <b>선택</b> 도구로 끌어 옮기고, 결합 도구로 이어 그리면 됩니다.</div>' +
+      '</div><div class="modal-foot"><button class="btn" data-close>취소</button>' +
+      '<button class="btn primary" id="diPlace">캔버스에 놓기</button></div></div>';
+    document.body.appendChild(back);
+    var input = $('#diLabel', back);
+    input.focus();
+    back.addEventListener('click', function (e) {
+      if (e.target === back || e.target.hasAttribute('data-close') || e.target.closest('[data-close]')) back.remove();
+    });
+    $('#diChips', back).addEventListener('click', function (e) {
+      var c = e.target.closest('[data-label]');
+      if (!c) return;
+      input.value = c.getAttribute('data-label');
+      input.focus();
+    });
+    function submit() {
+      var label = String(input.value || '').trim();
+      if (!label) { toast('라벨을 입력해 주세요', 'err'); input.focus(); return; }
+      back.remove();
+      if (!state.editorReady) {
+        loadEditor().then(function () { placeLabel(label); }).catch(function () {});
+        return;
+      }
+      placeLabel(label);
+    }
+    $('#diPlace', back).addEventListener('click', submit);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  }
+
   function paletteClick(e) {
-    var btn = e.target.closest('.pal-btn');
+    var btn = e.target.closest('.pal-btn, .tb, .ring-menu button');
     if (!btn) return;
     var tool = btn.getAttribute('data-tool');
     var bond = btn.getAttribute('data-bond');
@@ -1077,7 +1175,7 @@
     var act = btn.getAttribute('data-act');
 
     if (tool) {
-      markActive('.pal-btn[data-tool="' + tool + '"]');
+      markActive('.pal-btn[data-tool="' + tool + '"], .tb[data-tool="' + tool + '"]');
       whenReady(function () { var c = chem(); if (c) c.tool(tool); });
       return;
     }
@@ -1088,6 +1186,7 @@
       return;
     }
     if (ring) {
+      toggleRingMenu(false);
       markActive('.pal-btn[data-ring="' + ring + '"]');
       whenReady(function () {
         var c = chem(); if (!c) return;
@@ -1127,6 +1226,34 @@
           toast('캔버스를 비웠습니다');
         }).catch(function () {});
         break;
+      case 'cleanup':
+        if (!needEditor()) return;
+        toast('구조를 반듯하게 정리하는 중…');
+        Promise.resolve(state.ketcher.layout()).then(function () {
+          setTimeout(canvasLookup, 500);
+          toast('구조를 정리했습니다 (Clean Up)');
+        }).catch(function (err) {
+          toast('구조 정리에 실패했습니다: ' + (err && err.message ? err.message : err), 'err');
+        });
+        break;
+      case 'aromatize':
+        if (!needEditor()) return;
+        Promise.resolve(state.ketcher.aromatize()).then(function () {
+          setTimeout(canvasLookup, 500);
+          toast('방향족 고리로 바꿨습니다');
+        }).catch(function (err) {
+          toast('방향족화할 고리가 없습니다', 'err');
+        });
+        break;
+      case 'dearomatize':
+        if (!needEditor()) return;
+        Promise.resolve(state.ketcher.dearomatize()).then(function () {
+          setTimeout(canvasLookup, 500);
+          toast('방향족 고리를 홑·겹 교대 결합으로 바꿨습니다');
+        }).catch(function (err) {
+          toast('방향족 해제할 고리가 없습니다', 'err');
+        });
+        break;
       case 'copy-image':
         whenReady(function () { copyStructureImage(); });
         break;
@@ -1160,6 +1287,63 @@
         setZoom(state.ketcher, state.zoom / 1.5);
         toast('축소 ' + Math.round(state.zoom * 100) + '%');
         break;
+      case 'ring-menu':
+        toggleRingMenu();
+        break;
+      case 'direct':
+        openDirectInput();
+        break;
+      case 'periodic':
+        whenReady(function () {
+          var c = chem();
+          if (c && c.periodicTable()) toast('원소를 고르고 [추가]를 누른 뒤 캔버스를 클릭하세요');
+          else toast('주기율표를 열지 못했습니다', 'err');
+        });
+        break;
+      case 'template-lib':
+        whenReady(function () {
+          var c = chem();
+          if (c && c.templateLib()) toast('작용기 · 고리 템플릿을 골라 캔버스에 놓으세요');
+          else toast('라이브러리를 열지 못했습니다', 'err');
+        });
+        break;
+      case 'sgroup':
+        whenReady(function () {
+          var c = chem(); if (!c) return;
+          var sel = selectionIds(state.ketcher);
+          c.sgroup();
+          toast(sel && sel.length ? 'S-그룹 종류를 고르세요' : '묶을 원자를 먼저 선택(또는 드래그)한 뒤 S-그룹을 누르세요');
+        });
+        break;
+      case 'text':
+        whenReady(function () {
+          var c = chem(); if (!c) return;
+          c.text();
+          toast('텍스트를 넣을 자리를 캔버스에서 클릭하세요');
+        });
+        break;
+      case 'reaction-arrow':
+        whenReady(function () {
+          var c = chem(); if (!c) return;
+          c.reactionArrow();
+          toast('화살표를 그을 자리에서 드래그하세요');
+        });
+        break;
+      case 'reaction-plus':
+        whenReady(function () {
+          var c = chem(); if (!c) return;
+          c.reactionPlus();
+          toast('플러스를 놓을 자리를 캔버스에서 클릭하세요');
+        });
+        break;
+      case 'charge-plus':
+      case 'charge-minus':
+        whenReady(function () {
+          var c = chem(); if (!c) return;
+          c.charge(act === 'charge-minus' ? '-' : '+');
+          toast('전하를 넣을 원자를 클릭하세요' + (act === 'charge-minus' ? ' (음전하)' : ' (양전하)'));
+        });
+        break;
     }
   }
 
@@ -1173,9 +1357,10 @@
       if (!c) return;
       var id = c.activeTool && c.activeTool();
       if (!id) return;
-      if (id === 'select-rectangle' || id === 'select-lasso') markActive('.pal-btn[data-tool="select"]');
-      else if (id === 'erase') markActive('.pal-btn[data-tool="erase"]');
-      else if (id === 'hand') markActive('.pal-btn[data-tool="hand"]');
+      if (id === 'select-lasso') markActive('.tb[data-tool="lasso"]');
+      else if (id === 'select-rectangle') markActive('.tb[data-tool="select"]');
+      else if (id === 'erase') markActive('.tb[data-tool="erase"]');
+      else if (id === 'hand') markActive('.tb[data-tool="hand"]');
       else if (id === 'chain') markActive('.pal-btn[data-tool="chain"]');
       else if (id === 'bonds' || id === 'single-bond') markActive('.pal-btn[data-bond="' + state.bond + '"]');
     }, 800);
@@ -1230,7 +1415,18 @@
     buildDatalist();
     setEditorState('편집기 열기 전', 'idle');
     $('#infoBody').addEventListener('click', onInfoClick);
-    $('#palette').addEventListener('click', paletteClick);
+    $('#toolStrip').addEventListener('click', paletteClick);
+    $('#editorCard').addEventListener('click', paletteClick);
+    $('#mobTabs').addEventListener('click', function (e) {
+      var t = e.target.closest('.mob-tab');
+      if (!t) return;
+      $$('.mob-tab').forEach(function (b) { b.classList.toggle('active', b === t); });
+      $('#editorCard').setAttribute('data-mob-tab', t.getAttribute('data-tab'));
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#ringMenu') || e.target.closest('#ringMenuBtn')) return;
+      toggleRingMenu(false);
+    }, true);
 
     $('#searchForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1238,7 +1434,7 @@
     });
     $('#btnLoadEditor').addEventListener('click', function () {
       loadEditor().then(function () {
-        toast('편집기가 준비되었습니다 — 왼쪽 도구를 골라 캔버스를 클릭해 보세요');
+        toast('편집기가 준비되었습니다 — 도구를 골라 캔버스를 클릭해 보세요');
         startToolPoll();
       }).catch(function () {});
     });

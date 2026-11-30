@@ -66,7 +66,7 @@
   "creator": { "@type": "Organization", "name": "케미테크 노트", "url": "https://blog.naver.com/chemtechnote", "sameAs": ["https://blog.naver.com/chemtechnote", "https://www.youtube.com/@chemtechnote"] }
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261130a">
+<link rel="stylesheet" href="styles.css?v=20261130c">
 <!-- GA4: 비공개 방문·유입 집계 (화면에 표시되는 요소 없음) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-NTSP6HP2P4"></script>
 <script>
@@ -118,90 +118,137 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
         <span class="editor-state" id="editorState">편집기 준비 중…</span>
       </div>
 
-      <div class="palette" id="palette" aria-label="편집 도구 모음">
+      <div class="tool-strip" id="toolStrip" aria-label="편집 도구 상단 모음">
+        <div class="ts-group">
+          <button type="button" class="tb" data-tool="select" title="선택 도구 (Esc) — 끌어서 사각형 선택"><i>↖</i><b>선택</b></button>
+          <button type="button" class="tb" data-tool="lasso" title="올가미 선택 — 자유 곡선으로 그려 선택"><i>◌</i><b>올가미</b></button>
+          <button type="button" class="tb" data-tool="hand" title="화면 이동 (Ctrl+Alt+H)"><i>✥</i><b>이동</b></button>
+          <button type="button" class="tb" data-tool="erase" title="지우개 (Del) — 원자·결합 클릭 삭제"><i>⌫</i><b>지우개</b></button>
+        </div>
+        <span class="ts-sep"></span>
+        <div class="ts-group">
+          <button type="button" class="tb" data-act="undo" title="되돌리기 (Ctrl+Z)"><i>↶</i><b>되돌리기</b></button>
+          <button type="button" class="tb" data-act="redo" title="다시 실행 (Ctrl+Shift+Z)"><i>↷</i><b>다시실행</b></button>
+        </div>
+        <span class="ts-sep"></span>
+        <div class="ts-group">
+          <button type="button" class="tb" data-act="cleanup" title="구조 정리 — 겹치거나 기울어진 구조를 반듯하게 다시 배치 (Clean Up)"><i>✦</i><b>구조 정리</b></button>
+          <button type="button" class="tb" data-act="aromatize" title="방향족화 — 케쿨레 고리를 방향족 고리로"><i>⌾</i><b>방향족화</b></button>
+          <button type="button" class="tb" data-act="dearomatize" title="방향족 해제 — 방향족 고리를 홑·겹 교대 결합으로"><i>◎</i><b>방향족 해제</b></button>
+          <button type="button" class="tb" data-act="clear" title="캔버스 전체 지우기 (Ctrl+Del)"><i>⊗</i><b>전체 지우기</b></button>
+        </div>
+        <span class="ts-sep"></span>
+        <div class="ts-group">
+          <button type="button" class="tb strong" data-act="copy-image" title="그린 구조를 투명 배경 고해상도 이미지로 복사 — PPT·워드·한글에 Ctrl+V (Ctrl+C)"><i>⧉</i><b>이미지 복사</b></button>
+          <button type="button" class="tb" data-act="png" title="PNG 이미지 파일로 저장"><i>🖼</i><b>PNG 저장</b></button>
+          <button type="button" class="tb" data-act="svg" title="SVG 벡터 파일로 저장"><i>⬇</i><b>SVG 저장</b></button>
+          <button type="button" class="tb" data-act="smiles" title="구조를 SMILES 문자열로 복사"><i>S</i><b>SMILES</b></button>
+          <button type="button" class="tb" data-act="mol" title="구조를 MOL 파일 형식으로 복사"><i>M</i><b>MOL</b></button>
+          <button type="button" class="tb" data-act="import" title="SMILES · MOL 붙여넣기 또는 파일로 불러오기"><i>⤒</i><b>불러오기</b></button>
+        </div>
+        <span class="ts-sep"></span>
+        <div class="ts-group">
+          <button type="button" class="tb" data-act="lookup" title="캔버스 구조로 물성 다시 조회"><i>⌕</i><b>물성 조회</b></button>
+          <button type="button" class="tb" data-act="zoom-in" title="확대"><i>＋</i><b>확대</b></button>
+          <button type="button" class="tb" data-act="zoom-out" title="축소"><i>−</i><b>축소</b></button>
+        </div>
+      </div>
 
-        <div class="pal-group">
-          <div class="pal-title">편집</div>
-          <div class="pal-btns">
-            <button type="button" class="pal-btn" data-tool="select" title="선택 도구 (Esc) — 끌어서 여러 원자 선택"><i>↖</i><b>선택</b></button>
-            <button type="button" class="pal-btn" data-tool="hand" title="화면 이동 (Ctrl+Alt+H)"><i>✥</i><b>이동</b></button>
-            <button type="button" class="pal-btn" data-tool="erase" title="지우개 (Del) — 원자·결합 클릭 삭제"><i>⌫</i><b>지우개</b></button>
-            <button type="button" class="pal-btn" data-act="undo" title="되돌리기 (Ctrl+Z)"><i>↶</i><b>되돌리기</b></button>
-            <button type="button" class="pal-btn" data-act="redo" title="다시 실행 (Ctrl+Shift+Z)"><i>↷</i><b>다시실행</b></button>
-            <button type="button" class="pal-btn" data-act="clear" title="캔버스 전체 지우기 (Ctrl+Del)"><i>⊗</i><b>전체 지우기</b></button>
+      <div class="mob-tabs" id="mobTabs" role="tablist" aria-label="도구 탭">
+        <button type="button" class="mob-tab active" data-tab="bonds">결합</button>
+        <button type="button" class="mob-tab" data-tab="rings">고리</button>
+        <button type="button" class="mob-tab" data-tab="reaction">반응·주석</button>
+        <button type="button" class="mob-tab" data-tab="elements">원소</button>
+        <button type="button" class="mob-tab" data-tab="extra">확장·입력</button>
+      </div>
+
+      <div class="editor-shell" id="editorCard" data-mob-tab="bonds">
+
+        <aside class="side-pal side-left" aria-label="결합·고리·반응 도구">
+
+          <div class="pal-group" data-tab="bonds">
+            <div class="pal-title">결합</div>
+            <div class="pal-btns">
+              <button type="button" class="pal-btn" data-bond="single" title="단일 결합 (1)"><i>—</i><b>단일</b></button>
+              <button type="button" class="pal-btn" data-bond="double" title="이중 결합 (2)"><i>═</i><b>이중</b></button>
+              <button type="button" class="pal-btn" data-bond="triple" title="삼중 결합 (3)"><i>≡</i><b>삼중</b></button>
+              <button type="button" class="pal-btn" data-bond="up" title="쐐기 결합 — 앞으로 나온 입체 (위)"><i>◤</i><b>쐐기</b></button>
+              <button type="button" class="pal-btn" data-bond="down" title="점선 쐐기 결합 — 뒤로 들어간 입체"><i>▨</i><b>점선</b></button>
+              <button type="button" class="pal-btn" data-tool="chain" title="사슬 — 끌어서 여러 결합을 한 번에"><i>⌇</i><b>사슬</b></button>
+            </div>
+          </div>
+
+          <div class="pal-group" data-tab="rings">
+            <div class="pal-title">고리</div>
+            <div class="pal-btns">
+              <button type="button" class="pal-btn" data-ring="0" title="벤젠 고리 — 고른 뒤 캔버스를 클릭"><i>⌬</i><b>벤젠</b></button>
+              <button type="button" class="pal-btn" data-ring="2" title="사이클로헥산 (6각 고리) — 고른 뒤 캔버스를 클릭"><i>⬡</i><b>6각고리</b></button>
+              <button type="button" class="pal-btn" data-ring="3" title="사이클로펜탄 (5각 고리) — 고른 뒤 캔버스를 클릭"><i>⬠</i><b>5각고리</b></button>
+              <button type="button" class="pal-btn wide" data-act="ring-menu" id="ringMenuBtn" title="n각 고리 — 3·4·7·8각 등 원하는 크기의 고리 고르기" aria-haspopup="true" aria-expanded="false"><i>◯</i><b>n각 고리</b> <span class="caret">▾</span></button>
+            </div>
+            <div class="ring-menu hidden" id="ringMenu" role="menu">
+              <button type="button" role="menuitem" data-ring="4"><i>△</i><b>3각 고리</b><span>사이클로프로판</span></button>
+              <button type="button" role="menuitem" data-ring="5"><i>▢</i><b>4각 고리</b><span>사이클로부탄</span></button>
+              <button type="button" role="menuitem" data-ring="6"><i>⬣</i><b>7각 고리</b><span>사이클로헵탄</span></button>
+              <button type="button" role="menuitem" data-ring="7"><i>⯃</i><b>8각 고리</b><span>사이클로옥탄</span></button>
+              <button type="button" role="menuitem" data-ring="1"><i>◍</i><b>펜타다이엔</b><span>5각 · 이중 2개</span></button>
+            </div>
+          </div>
+
+          <div class="pal-group" data-tab="reaction">
+            <div class="pal-title">반응 · 주석</div>
+            <div class="pal-btns">
+              <button type="button" class="pal-btn" data-act="reaction-arrow" title="반응 화살표 (→) — 고른 뒤 캔버스에서 드래그"><i>→</i><b>화살표</b></button>
+              <button type="button" class="pal-btn" data-act="reaction-plus" title="반응 플러스 (+) — 고른 뒤 캔버스를 클릭"><i>✚</i><b>플러스</b></button>
+              <button type="button" class="pal-btn wide" data-act="text" title="텍스트 입력 — 반응 조건·주석을 캔버스에 적기 (Alt+T)"><i>T</i><b>텍스트</b></button>
+            </div>
+          </div>
+
+        </aside>
+
+        <div class="editor-host" id="editorHost">
+          <div class="placeholder" id="editorPlaceholder">
+            <div class="ph-icon">✏️</div>
+            <h3>구조 편집기를 불러오세요</h3>
+            <p>왼쪽에서 <b>결합·고리</b>, 오른쪽에서 <b>원소·주기율표</b>를 고르고 캔버스를 클릭하면 그려집니다.<br>처음 한 번만 내려받고, 이후에는 캐시되어 빠르게 열립니다.</p>
+            <button class="btn primary" id="btnLoadEditor">구조 편집기 열기</button>
+            <p class="ph-note" id="phNote">최초 1회 약 9MB 내려받습니다 · 검색과 물성 조회는 지금 바로 사용할 수 있습니다</p>
           </div>
         </div>
 
-        <div class="pal-group">
-          <div class="pal-title">결합</div>
-          <div class="pal-btns">
-            <button type="button" class="pal-btn" data-bond="single" title="단일 결합 (1)"><i>—</i><b>단일</b></button>
-            <button type="button" class="pal-btn" data-bond="double" title="이중 결합 (2)"><i>═</i><b>이중</b></button>
-            <button type="button" class="pal-btn" data-bond="triple" title="삼중 결합 (3)"><i>≡</i><b>삼중</b></button>
-            <button type="button" class="pal-btn" data-bond="up" title="쐐기 결합 — 앞으로 나온 입체 (위)"><i>◤</i><b>쐐기</b></button>
-            <button type="button" class="pal-btn" data-bond="down" title="점선 쐐기 결합 — 뒤로 들어간 입체"><i>▨</i><b>점선</b></button>
-            <button type="button" class="pal-btn" data-tool="chain" title="사슬 — 끌어서 여러 결합을 한 번에"><i>⌇</i><b>사슬</b></button>
-          </div>
-        </div>
+        <aside class="side-pal side-right" aria-label="원소·확장 도구">
 
-        <div class="pal-group">
-          <div class="pal-title">고리</div>
-          <div class="pal-btns">
-            <button type="button" class="pal-btn" data-ring="0" title="벤젠 고리 — 고른 뒤 캔버스를 클릭"><i>⌬</i><b>벤젠</b></button>
-            <button type="button" class="pal-btn" data-ring="2" title="사이클로헥산 (6각 고리) — 고른 뒤 캔버스를 클릭"><i>⬡</i><b>6각고리</b></button>
-            <button type="button" class="pal-btn" data-ring="3" title="사이클로펜탄 (5각 고리) — 고른 뒤 캔버스를 클릭"><i>⬠</i><b>5각고리</b></button>
-            <button type="button" class="pal-btn" data-ring="5" title="사이클로부탄 (4각 고리) — 고른 뒤 캔버스를 클릭"><i>▢</i><b>4각고리</b></button>
-            <button type="button" class="pal-btn" data-ring="4" title="사이클로프로판 (3각 고리) — 고른 뒤 캔버스를 클릭"><i>△</i><b>3각고리</b></button>
+          <div class="pal-group" data-tab="elements">
+            <div class="pal-title">주요 원소</div>
+            <div class="pal-btns elements">
+              <button type="button" class="pal-btn el" data-atom="C" title="탄소 (C)"><i>C</i><b>탄소</b></button>
+              <button type="button" class="pal-btn el" data-atom="N" title="질소 (N)"><i>N</i><b>질소</b></button>
+              <button type="button" class="pal-btn el" data-atom="O" title="산소 (O)"><i>O</i><b>산소</b></button>
+              <button type="button" class="pal-btn el" data-atom="S" title="황 (S)"><i>S</i><b>황</b></button>
+              <button type="button" class="pal-btn el" data-atom="P" title="인 (P)"><i>P</i><b>인</b></button>
+              <button type="button" class="pal-btn el" data-atom="F" title="불소 (F)"><i>F</i><b>불소</b></button>
+              <button type="button" class="pal-btn el" data-atom="Cl" title="염소 (Cl)"><i>Cl</i><b>염소</b></button>
+              <button type="button" class="pal-btn el" data-atom="Br" title="브롬 (Br)"><i>Br</i><b>브롬</b></button>
+              <button type="button" class="pal-btn el" data-atom="I" title="요오드 (I)"><i>I</i><b>요오드</b></button>
+            </div>
           </div>
-        </div>
 
-        <div class="pal-group">
-          <div class="pal-title">원소</div>
-          <div class="pal-btns elements">
-            <button type="button" class="pal-btn el" data-atom="C" title="탄소 (C)"><i>C</i><b>탄소</b></button>
-            <button type="button" class="pal-btn el" data-atom="N" title="질소 (N)"><i>N</i><b>질소</b></button>
-            <button type="button" class="pal-btn el" data-atom="O" title="산소 (O)"><i>O</i><b>산소</b></button>
-            <button type="button" class="pal-btn el" data-atom="S" title="황 (S)"><i>S</i><b>황</b></button>
-            <button type="button" class="pal-btn el" data-atom="P" title="인 (P)"><i>P</i><b>인</b></button>
-            <button type="button" class="pal-btn el" data-atom="F" title="불소 (F)"><i>F</i><b>불소</b></button>
-            <button type="button" class="pal-btn el" data-atom="Cl" title="염소 (Cl)"><i>Cl</i><b>염소</b></button>
-            <button type="button" class="pal-btn el" data-atom="Br" title="브롬 (Br)"><i>Br</i><b>브롬</b></button>
-            <button type="button" class="pal-btn el" data-atom="I" title="요오드 (I)"><i>I</i><b>요오드</b></button>
+          <div class="pal-group" data-tab="extra">
+            <div class="pal-title">확장 · 입력</div>
+            <div class="pal-btns">
+              <button type="button" class="pal-btn" data-act="periodic" title="주기율표 — 모든 원소를 표에서 골라 배치"><i>⌗</i><b>주기율표</b></button>
+              <button type="button" class="pal-btn" data-act="direct" title="직접 입력 — Si·CF3·COOH 같은 라벨·치환기를 직접 적어 넣기"><i>⌨</i><b>직접 입력</b></button>
+              <button type="button" class="pal-btn" data-act="template-lib" title="작용기 — 아미노산·작용기·고리 템플릿 라이브러리"><i>▦</i><b>작용기</b></button>
+              <button type="button" class="pal-btn" data-act="sgroup" title="S-그룹 — 고분자 반복단위 괄호(SRU)·다중 그룹·슈퍼아톰"><i>⟨⟩</i><b>S-그룹</b></button>
+              <button type="button" class="pal-btn" data-act="charge-plus" title="전하 + — 선택한 원자에 양전하 (＝)"><i>⊕</i><b>전하 +</b></button>
+              <button type="button" class="pal-btn" data-act="charge-minus" title="전하 − — 선택한 원자에 음전하 (−)"><i>⊖</i><b>전하 −</b></button>
+            </div>
           </div>
-        </div>
 
-        <div class="pal-group">
-          <div class="pal-title">복사 · 저장</div>
-          <div class="pal-btns">
-            <button type="button" class="pal-btn strong" data-act="copy-image" title="그린 구조를 투명 배경 고해상도 이미지로 복사 — PPT·워드·한글에 Ctrl+V (Ctrl+C)"><i>⧉</i><b>이미지 복사</b></button>
-            <button type="button" class="pal-btn" data-act="png" title="PNG 이미지 파일로 저장"><i>⬇</i><b>PNG 저장</b></button>
-            <button type="button" class="pal-btn" data-act="svg" title="SVG 벡터 파일로 저장"><i>⬇</i><b>SVG 저장</b></button>
-            <button type="button" class="pal-btn" data-act="smiles" title="구조를 SMILES 문자열로 복사"><i>S</i><b>SMILES</b></button>
-            <button type="button" class="pal-btn" data-act="mol" title="구조를 MOL 파일 형식으로 복사"><i>M</i><b>MOL</b></button>
-            <button type="button" class="pal-btn" data-act="import" title="SMILES · MOL 붙여넣기 또는 파일로 불러오기"><i>⤒</i><b>불러오기</b></button>
-          </div>
-        </div>
-
-        <div class="pal-group">
-          <div class="pal-title">조회 · 보기</div>
-          <div class="pal-btns">
-            <button type="button" class="pal-btn" data-act="lookup" title="캔버스 구조로 물성 다시 조회"><i>⌕</i><b>물성 조회</b></button>
-            <button type="button" class="pal-btn" data-act="zoom-in" title="확대"><i>＋</i><b>확대</b></button>
-            <button type="button" class="pal-btn" data-act="zoom-out" title="축소"><i>−</i><b>축소</b></button>
-          </div>
-        </div>
+        </aside>
 
       </div>
 
-      <div class="editor-host" id="editorHost">
-        <div class="placeholder" id="editorPlaceholder">
-          <div class="ph-icon">✏️</div>
-          <h3>구조 편집기를 불러오세요</h3>
-          <p>왼쪽 도구 모음에서 <b>결합·고리·원소</b>를 고르고 캔버스를 클릭하면 그려집니다.<br>처음 한 번만 내려받고, 이후에는 캐시되어 빠르게 열립니다.</p>
-          <button class="btn primary" id="btnLoadEditor">구조 편집기 열기</button>
-          <p class="ph-note" id="phNote">최초 1회 약 9MB 내려받습니다 · 검색과 물성 조회는 지금 바로 사용할 수 있습니다</p>
-        </div>
-      </div>
       <div class="editor-foot">
         <span><b>기본 도구는 단일 결합</b> — 캔버스 클릭만으로 결합이 이어집니다. 말단 탄소는 골격선으로만 표시됩니다.</span>
         <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>C</kbd> 이미지 복사 · <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기 · <kbd>Del</kbd> 삭제</span>
@@ -231,7 +278,8 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <div class="tip"><span class="tip-k">클릭</span><p>빈 곳을 클릭하면 <b>단일 결합</b>이 바로 그려집니다. 원자 위를 클릭하면 그 원자에서 결합이 이어집니다.</p></div>
       <div class="tip"><span class="tip-k">드래그</span><p>누른 채 끌면 <b>시작점→끝점 방향</b>으로 결합이 그려집니다. 각도는 <b>15° 단위</b>로 자동 스냅됩니다.</p></div>
       <div class="tip"><span class="tip-k">결합 위 클릭</span><p>이미 그린 결합을 클릭하면 <b>단일 → 이중 → 삼중 → 단일</b> 순서로 결합 차수가 바뀝니다.</p></div>
-      <div class="tip"><span class="tip-k">원자 이름 바꾸기</span><p><b>선택</b> 도구에서 원자를 <b>더블클릭</b>하면 원자 속성 창이 열립니다. <b>라벨</b> 칸에 <code>Si</code>, <code>CF3</code>, <code>COOH</code>, <code>OMe</code>처럼 직접 입력할 수 있습니다.</p></div>
+      <div class="tip"><span class="tip-k">주기율표 · 직접 입력</span><p>오른쪽 <b>주기율표</b>에서 모든 원소를 골라 캔버스에 놓습니다. <b>직접 입력</b>은 <code>Si</code>, <code>CF3</code>, <code>COOH</code>, <code>OMe</code> 같은 원자 라벨·치환기를 적어 넣는 창입니다.</p></div>
+      <div class="tip"><span class="tip-k">작용기 · S-그룹</span><p><b>작용기</b>는 아미노산·작용기·고리 템플릿 라이브러리, <b>S-그룹</b>은 고분자 반복단위 괄호(SRU)·다중 그룹·슈퍼아톰을 만듭니다. 원자를 먼저 선택한 뒤 누르면 바로 창이 열립니다.</p></div>
       <div class="tip"><span class="tip-k"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>Esc</kbd> <kbd>Del</kbd></span><p><kbd>1</kbd> 단일 · <kbd>2</kbd> 이중 · <kbd>3</kbd> 삼중 결합 · <kbd>Esc</kbd> 선택 도구 · <kbd>Del</kbd> 선택한 결합/원자 삭제</p></div>
       <div class="tip"><span class="tip-k">PPT로 옮기기</span><p><b>이미지 복사</b> 버튼이나 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 구조를 복사한 뒤, PowerPoint·Word·한글에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣습니다. 선택한 부분만, 선택이 없으면 전체가 복사됩니다.</p></div>
     </div>
@@ -246,9 +294,11 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
         <ul>
           <li>기본 도구가 <b>단일 결합</b>이라 캔버스 <b>클릭=결합</b>, <b>드래그=방향 지정</b>(15° 스냅)</li>
           <li>결합을 클릭하면 <b>단일→이중→삼중</b> 순환, 쐐기·점선(입체) 결합은 <b>결합</b> 그룹에서 선택</li>
-          <li>벤젠·사이클로헥산·사이클로펜탄 등 <b>고리 버튼</b>, 원소(C·N·O·S·P·F·Cl·Br·I) <b>원소 버튼</b></li>
+          <li>벤젠·사이클로헥산·사이클로펜탄 등 <b>고리 버튼</b>, <b>n각 고리</b>에서 3·4·7·8각과 펜타다이엔</li>
+          <li><b>주기율표</b>에서 모든 원소 선택, <b>직접 입력</b>으로 Si·CF3·COOH 같은 라벨·치환기 배치</li>
+          <li><b>작용기</b> 라이브러리(아미노산·작용기·고리 템플릿), <b>S-그룹</b>으로 반복단위·다중 그룹 표시</li>
+          <li><b>방향족화/해제</b>, <b>구조 정리(Clean Up)</b>, 반응 <b>화살표·플러스</b>, <b>텍스트</b> 주석, <b>올가미</b> 선택, <b>전하 +/−</b></li>
           <li>말단 탄소는 ChemDraw처럼 <b>CH3를 쓰지 않고 골격선</b>으로 표시됩니다(헤테로 원자의 H는 표시)</li>
-          <li>Si·작용기 등 그 밖의 라벨은 <b>선택</b> 도구에서 원자를 더블클릭해 <b>라벨</b> 칸에 직접 입력</li>
           <li>지우개, 되돌리기/다시 실행, 전체 지우기 · 구조를 고치면 물성이 <b>자동으로 다시 조회</b></li>
         </ul>
       </div>

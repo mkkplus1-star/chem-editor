@@ -102,7 +102,47 @@
     /* 편집기 알림 */
     'Structure has been copied': '구조를 복사했습니다',
     'Structure has been pasted': '구조를 붙여넣었습니다',
-    'Nothing to copy': '복사할 구조가 없습니다'
+    'Nothing to copy': '복사할 구조가 없습니다',
+    /* 주기율표 */
+    'Periodic Table': '주기율표',
+    'Single': '단일',
+    'List': '목록',
+    'Not List': '목록 제외',
+    /* 텍스트 편집 */
+    'Text Editor': '텍스트 입력',
+    'Font Size': '글자 크기',
+    'Text:': '내용',
+    'Text': '텍스트',
+    /* S-그룹 */
+    'S-Group Properties': 'S-그룹 속성',
+    'S-Group': 'S-그룹',
+    'Data': '데이터',
+    'Context': '속성',
+    'Field name': '필드 이름',
+    'Field value': '필드 값',
+    'Absolute': '절대',
+    'Relative': '상대',
+    'Attached': '부착',
+    'Multiple group': '다중 그룹',
+    'Superatom': '슈퍼아톰',
+    'Copolymer': '공중합체',
+    'Crosslink': '가교',
+    'Graft': '그라프트',
+    'Mer': '머',
+    'Monomer': '모노머',
+    'Modification': '변형',
+    'Component': '성분',
+    'SRU': '반복단위',
+    /* 작용기 · 구조 라이브러리 */
+    'Structure Library': '작용기 · 구조 라이브러리',
+    'Template Library': '구조 라이브러리',
+    'Functional Groups': '작용기',
+    'Functional groups': '작용기',
+    'Salts and Solvents': '염 · 용매',
+    'Aromatics': '방향족',
+    'Rings': '고리',
+    'Click to add to canvas': '클릭하면 캔버스에 추가됩니다',
+    'Save to SDF': 'SDF로 저장'
   };
 
   function tr(text) {
@@ -185,6 +225,17 @@
     } catch (e2) { return false; }
   }
 
+  /* Ketcher 버튼은 mousedown~click 전체 시퀀스를 받아야 선택 상태가 바뀌는 경우가 있습니다. */
+  function fire(el) {
+    if (!el) return false;
+    try {
+      ['mousedown', 'mouseup', 'click'].forEach(function (t) {
+        el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }));
+      });
+      return true;
+    } catch (e) { return clickEl(el); }
+  }
+
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function kq(part, testid) {
@@ -197,30 +248,51 @@
     ketcher: function () { return window.ketcher || null; },
 
     tool: function (name) {
+      if (name === 'lasso') {
+        var dd0 = kq('left', 'select-drop-down-button');
+        if (!dd0) return Promise.resolve(false);
+        var ex0 = dd0.querySelector('[data-testid="dropdown-expand"]') || dd0;
+        fire(ex0);
+        return sleep(260).then(function () {
+          var opt = document.querySelector('[data-testid="select-lasso"]');
+          if (!opt) { fire(kq('left', 'select-rectangle')); return false; }
+          fire(opt);
+          return true;
+        });
+      }
       var map = { select: 'select-rectangle', hand: 'hand', erase: 'erase', chain: 'chain' };
       var id = map[name];
-      return id ? clickEl(kq('left', id)) : false;
+      return id ? fire(kq('left', id)) : false;
     },
 
     bond: function (type) {
-      if (type === 'single') return clickEl(kq('left', 'bonds'));
+      if (type === 'single') return fire(kq('left', 'bonds'));
       var dd = kq('left', 'bonds-drop-down-button');
       if (!dd) return Promise.resolve(false);
       var exps = dd.querySelectorAll('[data-testid="dropdown-expand"]');
-      clickEl(exps[exps.length - 1] || dd);
+      fire(exps[exps.length - 1] || dd);
       var id = { double: 'bond-double', triple: 'bond-triple', up: 'bond-up', down: 'bond-down' }[type];
       if (!id) return Promise.resolve(false);
       return (function wait(n) {
         if (n <= 0) return Promise.resolve(false);
         var opt = document.querySelector('[data-testid="multi-tool-dropdown"] [data-testid="' + id + '"]');
-        if (opt) { clickEl(opt); return Promise.resolve(true); }
+        if (opt) { fire(opt); return Promise.resolve(true); }
         return sleep(40).then(function () { return wait(n - 1); });
       })(25);
     },
 
-    ring: function (index) { return clickEl(kq('bottom', 'template-' + index)); },
+    ring: function (index) { return fire(kq('bottom', 'template-' + index)); },
 
-    atom: function (symbol) { return clickEl(kq('right', symbol + '-button')); },
+    atom: function (symbol) { return fire(kq('right', symbol + '-button')); },
+
+    /* 확장 · 입력 도구 */
+    periodicTable: function () { return fire(kq('right', 'period-table')); },
+    templateLib: function () { return fire(kq('bottom', 'template-lib')); },
+    sgroup: function () { return fire(kq('left', 'sgroup')); },
+    text: function () { return fire(kq('left', 'text')); },
+    reactionPlus: function () { return fire(kq('left', 'reaction-plus')); },
+    reactionArrow: function () { return fire(kq('left', 'reaction-arrow-open-angle')); },
+    charge: function (sign) { return fire(kq('left', sign === '-' ? 'charge-minus' : 'charge-plus')); },
 
     activeTool: function () {
       if (!main.left) return null;
