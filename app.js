@@ -1624,9 +1624,10 @@
   /* ------------------------------------------------------------------ wire up */
   var QUICK_PICKS = ['아스피린', '카페인', 'PGMEA', 'NMP', 'TMAH', 'HMDS', 'TEOS', 'EL', '벤젠', '톨루엔', '에탄올', 'DMSO', '아세트산에틸', '글루코오스'];
 
-  /* 영어 UI에서는 같은 화합물을 영어 이름으로 보여 주고 그 이름으로 찾습니다. */
+  /* 영어 UI에서는 같은 화합물을 영어 이름으로 보여 주고 그 이름으로 찾습니다.
+   * 이미 PGMEA·DMSO 같은 라틴 약어로 고른 칩은 그대로 둡니다. */
   function quickLabel(ko) {
-    if (L() !== 'en') return ko;
+    if (L() !== 'en' || !/[가-힣]/.test(ko)) return ko;
     var hit = dictSearch(ko);
     var e = hit && hit.entries && hit.entries[0];
     return (e && e.en && e.en[0]) || ko;

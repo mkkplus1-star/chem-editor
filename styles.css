@@ -39,20 +39,24 @@ body {
 /* 한/EN 전환 */
 .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .lang-switch {
-  display: inline-flex; align-items: stretch; gap: 2px; padding: 2px;
-  background: #fff; border: 1px solid #d5e3ff; border-radius: 999px;
-  box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 6px 18px -14px rgba(37,99,235,.5);
+  display: inline-flex; align-items: stretch; gap: 2px; padding: 3px;
+  background: #fff; border: 1.5px solid #b9d2ff; border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -14px rgba(37,99,235,.55);
+}
+.lang-switch::before {
+  content: "🌐"; font-size: 12px; display: flex; align-items: center;
+  padding: 0 6px 0 7px; opacity: .75;
 }
 .lang-btn {
   border: 0; background: transparent; cursor: pointer; font-family: inherit;
-  font-size: 12px; font-weight: 700; line-height: 1; color: var(--ink-2);
-  padding: 6px 12px; border-radius: 999px; transition: background .12s, color .12s;
+  font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--ink-2);
+  padding: 7px 13px; border-radius: 999px; transition: background .12s, color .12s;
   letter-spacing: .01em;
 }
 .lang-btn:hover { background: var(--accent-soft); color: #1d4ed8; }
 .lang-btn.active { background: var(--accent); color: #fff; box-shadow: 0 1px 4px rgba(37,99,235,.45); }
-.lang-btn[lang="ko"] { font-size: 13px; min-width: 34px; }
-.lang-btn[lang="en"] { min-width: 40px; letter-spacing: .04em; }
+.lang-btn[lang="ko"] { font-size: 13.5px; min-width: 36px; }
+.lang-btn[lang="en"] { min-width: 42px; letter-spacing: .05em; }
 html.lang-en body { letter-spacing: normal; }
 @media (max-width: 520px) {
   .app-header { gap: 10px; }
