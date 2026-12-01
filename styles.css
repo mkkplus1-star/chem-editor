@@ -192,7 +192,7 @@ html.lang-en body { letter-spacing: normal; }
 }
 .ring-menu button i { font-style: normal; font-size: 13px; color: #64748b; }
 .ring-menu button b { font-weight: 700; }
-.ring-menu button span { font-size: 9.5px; font-weight: 500; color: #94a3b8; margin-left: auto; }
+.ring-menu button span { font-size: 10px; font-weight: 500; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
 .ring-menu button:hover { background: var(--accent-soft); color: #1d4ed8; }
 
 /* 모바일 탭 (데스크톱에서는 숨김) */
@@ -217,8 +217,8 @@ html.lang-en body { letter-spacing: normal; }
   .editor-host { height: 460px; }
 }
 @media (max-width: 780px) {
-  .mob-tabs { display: flex; gap: 3px; }
-  .mob-tab { font-size: 11px; padding: 4px 8px; }
+  .mob-tabs { display: flex; gap: 2px; }
+  .mob-tab { font-size: 11px; padding: 4px 7px; }
   .tool-strip { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; -webkit-overflow-scrolling: touch; }
   .ts-group { flex-wrap: nowrap; flex: 0 0 auto; }
   .tb { flex: 0 0 auto; padding: 4px 6px; font-size: 11px; }
