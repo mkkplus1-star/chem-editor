@@ -66,7 +66,7 @@
   "creator": { "@type": "Organization", "name": "케미테크 노트", "url": "https://blog.naver.com/chemtechnote", "sameAs": ["https://blog.naver.com/chemtechnote", "https://www.youtube.com/@chemtechnote"] }
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261130c">
+<link rel="stylesheet" href="styles.css?v=20261201a">
 <!-- GA4: 비공개 방문·유입 집계 (화면에 표시되는 요소 없음) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-NTSP6HP2P4"></script>
 <script>
@@ -90,10 +90,16 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
         <p>ChemDraw처럼 그리고, 이름·약어·SMILES로 찾고, PubChem 물성까지 한 화면에서</p>
       </div>
     </div>
-    <div class="badges">
-      <span class="badge">PubChem 실시간 연동</span>
-      <span class="badge gray">ACS 1996 흑백 스타일</span>
-      <span class="badge gray">내장 사전 <b id="dbCount">0</b>종</span>
+    <div class="header-right">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" title="한국어로 보기">한</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" title="View in English">EN</button>
+      </div>
+      <div class="badges">
+        <span class="badge">PubChem 실시간 연동</span>
+        <span class="badge gray">ACS 1996 흑백 스타일</span>
+        <span class="badge gray">내장 사전 <b id="dbCount">0</b>종</span>
+      </div>
     </div>
   </header>
 
@@ -210,7 +216,7 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
           <div class="placeholder" id="editorPlaceholder">
             <div class="ph-icon">✏️</div>
             <h3>구조 편집기를 불러오세요</h3>
-            <p>왼쪽에서 <b>결합·고리</b>, 오른쪽에서 <b>원소·주기율표</b>를 고르고 캔버스를 클릭하면 그려집니다.<br>처음 한 번만 내려받고, 이후에는 캐시되어 빠르게 열립니다.</p>
+            <p data-en="Pick <b>bonds and rings</b> on the left and <b>elements</b> on the right, then click the canvas to draw.<br>Downloaded once, then cached so it opens fast.">왼쪽에서 <b>결합·고리</b>, 오른쪽에서 <b>원소·주기율표</b>를 고르고 캔버스를 클릭하면 그려집니다.<br>처음 한 번만 내려받고, 이후에는 캐시되어 빠르게 열립니다.</p>
             <button class="btn primary" id="btnLoadEditor">구조 편집기 열기</button>
             <p class="ph-note" id="phNote">최초 1회 약 9MB 내려받습니다 · 검색과 물성 조회는 지금 바로 사용할 수 있습니다</p>
           </div>
@@ -250,8 +256,8 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       </div>
 
       <div class="editor-foot">
-        <span><b>기본 도구는 단일 결합</b> — 캔버스 클릭만으로 결합이 이어집니다. 말단 탄소는 골격선으로만 표시됩니다.</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>C</kbd> 이미지 복사 · <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기 · <kbd>Del</kbd> 삭제</span>
+        <span data-en="<b>The default tool is a single bond</b> — each click on the canvas extends the chain. Terminal carbons are drawn as plain skeleton lines."><b>기본 도구는 단일 결합</b> — 캔버스 클릭만으로 결합이 이어집니다. 말단 탄소는 골격선으로만 표시됩니다.</span>
+        <span data-en="<kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy image · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Del</kbd> delete"><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>C</kbd> 이미지 복사 · <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기 · <kbd>Del</kbd> 삭제</span>
       </div>
     </section>
 
@@ -261,7 +267,8 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
         <span class="sub" id="infoSource"></span>
       </div>
       <div class="info-body" id="infoBody">
-        <div class="empty">
+        <div class="empty" data-en="<span class='big'>🔍</span>
+          Search by compound name, abbreviation or SMILES,<br>or draw a structure in the editor — properties appear automatically.">
           <span class="big">🔍</span>
           화합물 이름 · 약어 · SMILES로 검색하거나<br>편집기에 구조를 그리면 물성이 자동으로 표시됩니다.
         </div>
@@ -275,16 +282,16 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <span class="sub">기본 도구 = 단일 결합 · 각도 15° 자동 스냅</span>
     </div>
     <div class="tips-grid">
-      <div class="tip"><span class="tip-k">클릭</span><p>빈 곳을 클릭하면 <b>단일 결합</b>이 바로 그려집니다. 원자 위를 클릭하면 그 원자에서 결합이 이어집니다.</p></div>
-      <div class="tip"><span class="tip-k">드래그</span><p>누른 채 끌면 <b>시작점→끝점 방향</b>으로 결합이 그려집니다. 각도는 <b>15° 단위</b>로 자동 스냅됩니다.</p></div>
-      <div class="tip"><span class="tip-k">결합 위 클릭</span><p>이미 그린 결합을 클릭하면 <b>단일 → 이중 → 삼중 → 단일</b> 순서로 결합 차수가 바뀝니다.</p></div>
-      <div class="tip"><span class="tip-k">주기율표 · 직접 입력</span><p>오른쪽 <b>주기율표</b>에서 모든 원소를 골라 캔버스에 놓습니다. <b>직접 입력</b>은 <code>Si</code>, <code>CF3</code>, <code>COOH</code>, <code>OMe</code> 같은 원자 라벨·치환기를 적어 넣는 창입니다.</p></div>
-      <div class="tip"><span class="tip-k">작용기 · S-그룹</span><p><b>작용기</b>는 아미노산·작용기·고리 템플릿 라이브러리, <b>S-그룹</b>은 고분자 반복단위 괄호(SRU)·다중 그룹·슈퍼아톰을 만듭니다. 원자를 먼저 선택한 뒤 누르면 바로 창이 열립니다.</p></div>
-      <div class="tip"><span class="tip-k"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>Esc</kbd> <kbd>Del</kbd></span><p><kbd>1</kbd> 단일 · <kbd>2</kbd> 이중 · <kbd>3</kbd> 삼중 결합 · <kbd>Esc</kbd> 선택 도구 · <kbd>Del</kbd> 선택한 결합/원자 삭제</p></div>
-      <div class="tip"><span class="tip-k">PPT로 옮기기</span><p><b>이미지 복사</b> 버튼이나 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 구조를 복사한 뒤, PowerPoint·Word·한글에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣습니다. 슬라이드에 어울리는 크기·흰 배경으로 들어갑니다. 선택한 부분만, 선택이 없으면 전체가 복사됩니다.</p></div>
-      <div class="tip"><span class="tip-k">선택 이동</span><p><b>선택</b> 도구로 범위를 잡은 뒤, 선택 영역 <b>안쪽 빈 곳 아무 데나 잡고 끌면</b> 구조 전체가 따라 움직입니다. 움직이지 않고 클릭만 하면 선택이 해제됩니다. <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣은 구조는 기존 구조와 겹치지 않게 오른쪽에 나란히 놓입니다.</p></div>
+      <div class="tip"><span class="tip-k">클릭</span><p data-en="Click an empty spot to draw a <b>single bond</b>. Click on an atom and the bond continues from that atom.">빈 곳을 클릭하면 <b>단일 결합</b>이 바로 그려집니다. 원자 위를 클릭하면 그 원자에서 결합이 이어집니다.</p></div>
+      <div class="tip"><span class="tip-k">드래그</span><p data-en="Press and drag to draw a bond <b>from the start point to the end point</b>. The angle snaps to <b>15° steps</b>.">누른 채 끌면 <b>시작점→끝점 방향</b>으로 결합이 그려집니다. 각도는 <b>15° 단위</b>로 자동 스냅됩니다.</p></div>
+      <div class="tip"><span class="tip-k">결합 위 클릭</span><p data-en="Click an existing bond to cycle <b>single → double → triple → single</b>.">이미 그린 결합을 클릭하면 <b>단일 → 이중 → 삼중 → 단일</b> 순서로 결합 차수가 바뀝니다.</p></div>
+      <div class="tip"><span class="tip-k">주기율표 · 직접 입력</span><p data-en="Pick any element from the <b>periodic table</b> on the right and place it on the canvas. <b>Custom label</b> lets you type atom labels and substituents such as <code>Si</code>, <code>CF3</code>, <code>COOH</code> or <code>OMe</code>.">오른쪽 <b>주기율표</b>에서 모든 원소를 골라 캔버스에 놓습니다. <b>직접 입력</b>은 <code>Si</code>, <code>CF3</code>, <code>COOH</code>, <code>OMe</code> 같은 원자 라벨·치환기를 적어 넣는 창입니다.</p></div>
+      <div class="tip"><span class="tip-k">작용기 · S-그룹</span><p data-en="<b>Groups</b> opens a library of amino acids, functional groups and ring templates; <b>S-Group</b> builds polymer repeat-unit brackets (SRU), multiple groups and superatoms. Select the atoms first and the dialog opens right away."><b>작용기</b>는 아미노산·작용기·고리 템플릿 라이브러리, <b>S-그룹</b>은 고분자 반복단위 괄호(SRU)·다중 그룹·슈퍼아톰을 만듭니다. 원자를 먼저 선택한 뒤 누르면 바로 창이 열립니다.</p></div>
+      <div class="tip"><span class="tip-k"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>Esc</kbd> <kbd>Del</kbd></span><p data-en="<kbd>1</kbd> single · <kbd>2</kbd> double · <kbd>3</kbd> triple bond · <kbd>Esc</kbd> select tool · <kbd>Del</kbd> delete the selected bond or atom"><kbd>1</kbd> 단일 · <kbd>2</kbd> 이중 · <kbd>3</kbd> 삼중 결합 · <kbd>Esc</kbd> 선택 도구 · <kbd>Del</kbd> 선택한 결합/원자 삭제</p></div>
+      <div class="tip"><span class="tip-k">PPT로 옮기기</span><p data-en="Use <b>Copy Image</b> or <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste into PowerPoint, Word or Hangul with <kbd>Ctrl</kbd>+<kbd>V</kbd>. It arrives at slide-friendly size on a white background — only the selection, or the whole drawing when nothing is selected."><b>이미지 복사</b> 버튼이나 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 구조를 복사한 뒤, PowerPoint·Word·한글에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣습니다. 슬라이드에 어울리는 크기·흰 배경으로 들어갑니다. 선택한 부분만, 선택이 없으면 전체가 복사됩니다.</p></div>
+      <div class="tip"><span class="tip-k">선택 이동</span><p data-en="Select an area with the <b>Select</b> tool, then press anywhere inside the selection and drag — the whole selection moves with it. A click without moving clears the selection. A structure pasted with <kbd>Ctrl</kbd>+<kbd>V</kbd> lands beside the existing one instead of on top of it."><b>선택</b> 도구로 범위를 잡은 뒤, 선택 영역 <b>안쪽 빈 곳 아무 데나 잡고 끌면</b> 구조 전체가 따라 움직입니다. 움직이지 않고 클릭만 하면 선택이 해제됩니다. <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣은 구조는 기존 구조와 겹치지 않게 오른쪽에 나란히 놓입니다.</p></div>
     </div>
-    <div class="tips-note">출력은 ACS Document 1996 기준(흑백·Arial 10pt·결합 14.4pt·선 0.6pt)으로 캔버스와 <b>PNG/SVG·이미지 복사</b>에 동일하게 적용됩니다.</div>
+    <div class="tips-note" data-en="Output follows ACS Document 1996 (black &amp; white, Arial 10 pt, 14.4 pt bonds, 0.6 pt lines) — the same on the canvas, in PNG/SVG exports and in copied images.">출력은 ACS Document 1996 기준(흑백·Arial 10pt·결합 14.4pt·선 0.6pt)으로 캔버스와 <b>PNG/SVG·이미지 복사</b>에 동일하게 적용됩니다.</div>
   </section>
 
   <section class="card help-card" id="help">
@@ -293,48 +300,48 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <div>
         <h4>① 구조 그리기</h4>
         <ul>
-          <li>기본 도구가 <b>단일 결합</b>이라 캔버스 <b>클릭=결합</b>, <b>드래그=방향 지정</b>(15° 스냅)</li>
-          <li>결합을 클릭하면 <b>단일→이중→삼중</b> 순환, 쐐기·점선(입체) 결합은 <b>결합</b> 그룹에서 선택</li>
-          <li>벤젠·사이클로헥산·사이클로펜탄 등 <b>고리 버튼</b>, <b>n각 고리</b>에서 3·4·7·8각과 펜타다이엔</li>
-          <li><b>주기율표</b>에서 모든 원소 선택, <b>직접 입력</b>으로 Si·CF3·COOH 같은 라벨·치환기 배치</li>
-          <li><b>작용기</b> 라이브러리(아미노산·작용기·고리 템플릿), <b>S-그룹</b>으로 반복단위·다중 그룹 표시</li>
-          <li><b>방향족화/해제</b>(방향족 고리는 고리 안 <b>○</b> 표시), <b>구조 정리(Clean Up)</b>, 반응 <b>화살표·플러스</b>, <b>텍스트</b> 주석, <b>올가미</b> 선택, <b>전하 +/−</b></li>
-          <li>말단 탄소는 ChemDraw처럼 <b>CH3를 쓰지 않고 골격선</b>으로 표시됩니다(헤테로 원자의 H는 표시)</li>
-          <li>지우개, 되돌리기/다시 실행, 전체 지우기 · 구조를 고치면 물성이 <b>자동으로 다시 조회</b></li>
+          <li data-en="The default tool is a <b>single bond</b>: <b>click = bond</b>, <b>drag = direction</b> (15° snap)">기본 도구가 <b>단일 결합</b>이라 캔버스 <b>클릭=결합</b>, <b>드래그=방향 지정</b>(15° 스냅)</li>
+          <li data-en="Click a bond to cycle <b>single→double→triple</b>; wedge and hashed (stereo) bonds come from the <b>Bonds</b> group">결합을 클릭하면 <b>단일→이중→삼중</b> 순환, 쐐기·점선(입체) 결합은 <b>결합</b> 그룹에서 선택</li>
+          <li data-en="<b>Ring buttons</b> for benzene, cyclohexane and cyclopentane; <b>n-ring</b> adds 3-, 4-, 7- and 8-membered rings and pentadiene">벤젠·사이클로헥산·사이클로펜탄 등 <b>고리 버튼</b>, <b>n각 고리</b>에서 3·4·7·8각과 펜타다이엔</li>
+          <li data-en="Any element from the <b>periodic table</b>, and labels or substituents like Si, CF3 or COOH with <b>custom label</b>"><b>주기율표</b>에서 모든 원소 선택, <b>직접 입력</b>으로 Si·CF3·COOH 같은 라벨·치환기 배치</li>
+          <li data-en="A <b>groups</b> library (amino acids, functional groups, ring templates) and <b>S-Group</b> for repeat units and multiple groups"><b>작용기</b> 라이브러리(아미노산·작용기·고리 템플릿), <b>S-그룹</b>으로 반복단위·다중 그룹 표시</li>
+          <li data-en="<b>Aromatize/dearomatize</b> (aromatic rings carry a <b>○</b> inside), <b>Clean Up</b>, reaction <b>arrows and plus</b> signs, <b>text</b> notes, <b>lasso</b> select, <b>charges +/−</b>"><b>방향족화/해제</b>(방향족 고리는 고리 안 <b>○</b> 표시), <b>구조 정리(Clean Up)</b>, 반응 <b>화살표·플러스</b>, <b>텍스트</b> 주석, <b>올가미</b> 선택, <b>전하 +/−</b></li>
+          <li data-en="Terminal carbons appear as skeleton lines instead of CH3, as in ChemDraw (hydrogens on heteroatoms are shown)">말단 탄소는 ChemDraw처럼 <b>CH3를 쓰지 않고 골격선</b>으로 표시됩니다(헤테로 원자의 H는 표시)</li>
+          <li data-en="Eraser, undo/redo, clear all — properties are looked up again <b>automatically</b> whenever you edit the structure">지우개, 되돌리기/다시 실행, 전체 지우기 · 구조를 고치면 물성이 <b>자동으로 다시 조회</b></li>
         </ul>
       </div>
       <div>
         <h4>② 이름·약어로 찾기</h4>
         <ul>
-          <li>한국어 이름: 아스피린, 톨루엔, 아세트산에틸 …</li>
-          <li>공정·실험실 약어: <code>PGMEA</code> <code>PGME</code> <code>NMP</code> <code>TMAH</code> <code>HMDS</code> <code>IPA</code> <code>DMSO</code> <code>DMF</code> <code>THF</code> <code>EL</code> <code>GBL</code> <code>PC</code> <code>EC</code> <code>DMC</code> <code>DCM</code> <code>ACN</code> <code>TEA</code> <code>EDTA</code> <code>TEOS</code> …</li>
-          <li>CAS 번호·영어 이름·SMILES도 그대로 입력 가능</li>
-          <li>사전에 없는 이름은 <b>PubChem 이름 검색</b>으로 자동 조회</li>
+          <li data-en="English names and Korean names: aspirin, toluene, ethyl acetate …">한국어 이름: 아스피린, 톨루엔, 아세트산에틸 …</li>
+          <li data-en="<b>Process and lab abbreviations:</b> <code>PGMEA</code> <code>PGME</code> <code>NMP</code> <code>TMAH</code> <code>HMDS</code> <code>IPA</code> <code>DMSO</code> <code>DMF</code> <code>THF</code> <code>EL</code> <code>GBL</code> <code>PC</code> <code>EC</code> <code>DMC</code> <code>DCM</code> <code>ACN</code> <code>TEA</code> <code>EDTA</code> <code>TEOS</code> …"><b>공정·실험실 약어:</b> <code>PGMEA</code> <code>PGME</code> <code>NMP</code> <code>TMAH</code> <code>HMDS</code> <code>IPA</code> <code>DMSO</code> <code>DMF</code> <code>THF</code> <code>EL</code> <code>GBL</code> <code>PC</code> <code>EC</code> <code>DMC</code> <code>DCM</code> <code>ACN</code> <code>TEA</code> <code>EDTA</code> <code>TEOS</code> …</li>
+          <li data-en="CAS numbers, English names and SMILES work exactly as typed">CAS 번호·영어 이름·SMILES도 그대로 입력 가능</li>
+          <li data-en="Names missing from the dictionary are looked up on <b>PubChem name search</b> automatically">사전에 없는 이름은 <b>PubChem 이름 검색</b>으로 자동 조회</li>
         </ul>
       </div>
       <div>
         <h4>③ 복사 · 저장</h4>
         <ul>
-          <li><b>이미지 복사</b> / <kbd>Ctrl</kbd>+<kbd>C</kbd> — 투명 배경 고해상도 PNG가 클립보드에 담겨 PPT·워드·한글에 바로 붙여넣기</li>
-          <li><kbd>Ctrl</kbd>+<kbd>V</kbd> — 복사해 둔 구조를 캔버스에 한 번 더 붙여넣기(살짝 어긋나게, 선택된 상태로)</li>
-          <li>PNG·SVG 저장 — <b>ACS Document 1996</b> 흑백 스타일(600 dpi)</li>
-          <li>SMILES·MOL 복사, SMILES/MOL 파일 <b>불러오기</b></li>
-          <li>분자식·분자량·XLogP·TPSA·HBD/HBA·끓는점·밀도·인화점 (PubChem)</li>
+          <li data-en="<b>Copy Image</b> / <kbd>Ctrl</kbd>+<kbd>C</kbd> — a high-resolution PNG on a white background lands on the clipboard, ready to paste into PowerPoint, Word or Hangul"><b>이미지 복사</b> / <kbd>Ctrl</kbd>+<kbd>C</kbd> — 투명 배경 고해상도 PNG가 클립보드에 담겨 PPT·워드·한글에 바로 붙여넣기</li>
+          <li data-en="<kbd>Ctrl</kbd>+<kbd>V</kbd> — paste the copied structure onto the canvas again (slightly offset, still selected)"><kbd>Ctrl</kbd>+<kbd>V</kbd> — 복사해 둔 구조를 캔버스에 한 번 더 붙여넣기(살짝 어긋나게, 선택된 상태로)</li>
+          <li data-en="Save PNG or SVG — <b>ACS Document 1996</b> black &amp; white style (600 dpi)">PNG·SVG 저장 — <b>ACS Document 1996</b> 흑백 스타일(600 dpi)</li>
+          <li data-en="Copy SMILES or MOL, and <b>import</b> SMILES/MOL files">SMILES·MOL 복사, SMILES/MOL 파일 <b>불러오기</b></li>
+          <li data-en="Formula, molecular weight, XLogP, TPSA, HBD/HBA, boiling point, density, flash point (PubChem)">분자식·분자량·XLogP·TPSA·HBD/HBA·끓는점·밀도·인화점 (PubChem)</li>
         </ul>
       </div>
       <div>
         <h4>출처 · 라이선스</h4>
         <ul>
-          <li>물성 데이터: <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank" rel="noopener">PubChem</a> PUG REST / PUG View</li>
-          <li>구조 편집기: <a href="https://github.com/epam/ketcher" target="_blank" rel="noopener">Ketcher</a> 3.21.0 (EPAM, Apache-2.0) — 라이선스 전문은 <code>ketcher/LICENSE</code>, 고지는 <a href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a></li>
-          <li>화합물 사전: PubChem에서 검증해 생성한 내장 데이터</li>
+          <li data-en="Property data: <a href='https://pubchem.ncbi.nlm.nih.gov' target='_blank' rel='noopener'>PubChem</a> PUG REST / PUG View">물성 데이터: <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank" rel="noopener">PubChem</a> PUG REST / PUG View</li>
+          <li data-en="Structure editor: <a href='https://github.com/epam/ketcher' target='_blank' rel='noopener'>Ketcher</a> 3.21.0 (EPAM, Apache-2.0) — full license in <code>ketcher/LICENSE</code>, notices in <a href='THIRD-PARTY-NOTICES.md'>THIRD-PARTY-NOTICES.md</a>">구조 편집기: <a href="https://github.com/epam/ketcher" target="_blank" rel="noopener">Ketcher</a> 3.21.0 (EPAM, Apache-2.0) — 라이선스 전문은 <code>ketcher/LICENSE</code>, 고지는 <a href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a></li>
+          <li data-en="Compound dictionary: built-in data generated and verified from PubChem">화합물 사전: PubChem에서 검증해 생성한 내장 데이터</li>
         </ul>
       </div>
     </div>
   </section>
 
   <footer class="page-foot">
-    <p class="footer-note">이 페이지는 정적 HTML/JS로 동작하며, GitHub Pages 등 정적 호스팅에 그대로 올릴 수 있습니다.</p>
+    <p class="footer-note" data-en="This page runs on plain HTML/JS and can be hosted as-is on GitHub Pages or any static host.">이 페이지는 정적 HTML/JS로 동작하며, GitHub Pages 등 정적 호스팅에 그대로 올릴 수 있습니다.</p>
     <div class="foot-links">
       <a href="https://blog.naver.com/chemtechnote" target="_blank" rel="noopener">케미테크 노트 블로그 ↗</a>
       <i>·</i>
@@ -347,6 +354,7 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
 <div class="toasts" id="toasts"></div>
 
 <script src="data/compounds.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

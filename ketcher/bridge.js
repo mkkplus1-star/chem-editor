@@ -38,6 +38,16 @@
   }
 
   /* --------------------------------------------------------------- 한국어 사전 */
+  /* 모드에 따라 번역문이 달라지므로 tr() 앞에 선언합니다. */
+  var mode = (function () {
+    try {
+      if (window.parent && window.parent !== window && window.parent.I18N) {
+        if (window.parent.I18N.lang === 'en') return 'en';
+      }
+    } catch (e) {}
+    return 'ko';
+  })();
+
   var DICT = {
     /* 캔버스 우클릭 메뉴 */
     'Copy': '복사',
@@ -149,11 +159,31 @@
     var key = String(text || '').trim();
     if (!key) return null;
     var plain = key.replace(/…/g, '...');
+    /* 영어 UI: 우리가 한국어로 바꿔 놓은 문구를 Ketcher 원문(영어)으로 되돌립니다. */
+    if (mode === 'en') {
+      var rev = reverseDict();
+      if (Object.prototype.hasOwnProperty.call(rev, key)) return rev[key];
+      if (Object.prototype.hasOwnProperty.call(rev, plain)) return rev[plain];
+      return null;
+    }
     if (Object.prototype.hasOwnProperty.call(DICT, key)) return DICT[key];
     if (Object.prototype.hasOwnProperty.call(MENU_DICT, plain)) return MENU_DICT[plain];
     var bare = plain.replace(/\.{2,}$/, '').trim();
     if (bare !== plain && Object.prototype.hasOwnProperty.call(MENU_DICT, bare)) return MENU_DICT[bare];
     return null;
+  }
+
+  var REVERSE = null;
+  function reverseDict() {
+    if (REVERSE) return REVERSE;
+    REVERSE = Object.create(null);
+    [MENU_DICT, DICT].forEach(function (src) {
+      Object.keys(src).forEach(function (k) {
+        var ko = src[k];
+        if (!Object.prototype.hasOwnProperty.call(REVERSE, ko)) REVERSE[ko] = k;
+      });
+    });
+    return REVERSE;
   }
 
   /* 우클릭 메뉴·속성 팝업에 남아 있던 영문 (Ketcher 3.21 기본 문구) */
@@ -301,6 +331,52 @@
     'Chirality-clockwise-option': '시계 방향'
   };
 
+  /* 영어 모드에서 되돌릴 Ketcher 원문 (data-testid 기준) — 문구가 섞이지 않게 직접 적어 둡니다. */
+  var TESTID_EN = {
+    'Delete-option': 'Delete',
+    'Edit...-option': 'Edit...',
+    'Bond type-option': 'Bond type',
+    'Query bonds-option': 'Query bonds',
+    'Query properties-option': 'Query properties',
+    'Change direction-option': 'Change direction',
+    'Attach S-Group...-option': 'Attach S-Group...',
+    'Edit S-Group...-option': 'Edit S-Group...',
+    'Expand Abbreviation-option': 'Expand Abbreviation',
+    'Contract Abbreviation-option': 'Contract Abbreviation',
+    'Remove Abbreviation-option': 'Remove Abbreviation',
+    'Highlight-option': 'Highlight',
+    'No highlight-option': 'No highlight',
+    'Enhanced stereochemistry...-option': 'Enhanced stereochemistry...',
+    'Aromaticity-option': 'Aromaticity',
+    'Ring bond count-option': 'Ring bond count',
+    'H count-option': 'H count',
+    'Implicit H count-option': 'Implicit H count',
+    'Substitution count-option': 'Substitution count',
+    'Unsaturated-option': 'Unsaturated',
+    'Ring membership-option': 'Ring membership',
+    'Ring size-option': 'Ring size',
+    'Connectivity-option': 'Connectivity',
+    'Chirality-option': 'Chirality',
+    'bond-single-option': 'Single',
+    'bond-up-option': 'Single Up',
+    'bond-down-option': 'Single Down',
+    'bond-updown-option': 'Single Up/Down',
+    'bond-double-option': 'Double',
+    'bond-crossed-option': 'Double Cis/Trans',
+    'bond-triple-option': 'Triple',
+    'bond-hydrogen-option': 'Hydrogen',
+    'bond-dative-option': 'Dative',
+    'bond-any-option': 'Any',
+    'bond-aromatic-option': 'Aromatic',
+    'bond-singledouble-option': 'Single/Double',
+    'bond-singlearomatic-option': 'Single/Aromatic',
+    'bond-doublearomatic-option': 'Double/Aromatic',
+    'Unsaturated-Unsaturated-option': 'Unsaturated',
+    'Unsaturated-Saturated-option': 'Saturated',
+    'Chirality-anticlockwise-option': 'anticlockwise',
+    'Chirality-clockwise-option': 'clockwise'
+  };
+
   function setOwnText(el, text) {
     var nodes = el.childNodes || [];
     for (var i = 0; i < nodes.length; i++) {
@@ -327,8 +403,13 @@
     var el = node;
     var tid = el.getAttribute && el.getAttribute('data-testid');
     if (tid) {
-      var mapped = TESTID_DICT[tid];
-      if (!mapped && /--option$/.test(tid)) mapped = '없음';        /* 쿼리 값 none 토글 */
+      var mapped;
+      if (mode === 'en') {
+        mapped = TESTID_EN[tid];
+      } else {
+        mapped = TESTID_DICT[tid];
+        if (!mapped && /--option$/.test(tid)) mapped = '없음';        /* 쿼리 값 none 토글 */
+      }
       if (mapped) setOwnText(el, mapped);
     }
     ['title', 'aria-label', 'placeholder'].forEach(function (attr) {
@@ -579,6 +660,15 @@
     get ready() { return ready; },
     ketcher: function () { return window.ketcher || null; },
 
+    /* 상위 페이지가 언어를 바꾸면 캔버스 위 팝업·메뉴 문구도 같이 바뀝니다. */
+    setLang: function (l) {
+      mode = l === 'en' ? 'en' : 'ko';
+      document.documentElement.setAttribute('lang', mode);
+      document.title = mode === 'en' ? 'Chemical structure editor' : '화학구조 편집기';
+      try { translateNode(document.body); } catch (e) {}
+      return mode;
+    },
+
     tool: function (name) {
       if (name === 'lasso') {
         var dd0 = kq('left', 'select-drop-down-button');
@@ -648,7 +738,8 @@
       var hasKetcher = window.ketcher && window.ketcher.editor;
       if (hasKetcher && markChrome()) {
         ready = true;
-        document.title = '화학구조 편집기';
+        document.documentElement.setAttribute('lang', mode);
+        document.title = mode === 'en' ? 'Chemical structure editor' : '화학구조 편집기';
         watchTranslation();
         translateNode(document.body);
         document.addEventListener('mousedown', onDocMouseDown, true);
