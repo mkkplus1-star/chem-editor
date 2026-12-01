@@ -64,6 +64,9 @@ html.lang-en body { letter-spacing: normal; }
   .header-right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
   .lang-switch { flex: 0 0 auto; }
   .badges .badge.gray { display: none; }
+  /* 모바일 5개 탭이 한 줄에 다 들어가도록 */
+  .mob-tabs { gap: 3px; padding: 6px 8px; }
+  .mob-tab { font-size: 11px; padding: 4px 8px; }
 }
 
 /* cards */
@@ -150,7 +153,7 @@ html.lang-en body { letter-spacing: normal; }
 .side-pal {
   display: flex; flex-direction: column; gap: 9px;
   padding: 8px 7px 10px; background: linear-gradient(180deg, #fbfcfe 0%, #f4f7fc 100%);
-  overflow: visible;
+  overflow: visible; position: relative; z-index: 5;
 }
 .side-left { border-right: 1px solid var(--line); }
 .side-right { border-left: 1px solid var(--line); }
@@ -204,7 +207,7 @@ html.lang-en body { letter-spacing: normal; }
 .mob-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* 캔버스 */
-.editor-host { position: relative; height: 560px; background: #fff; min-width: 0; }
+.editor-host { position: relative; z-index: 1; height: 560px; background: #fff; min-width: 0; }
 .editor-host iframe { width: 100%; height: 100%; border: 0; display: block; }
 
 /* ── 반응형: 좌우 패널을 탭 하나로 접어 캔버스를 넓게 ─────────────── */
