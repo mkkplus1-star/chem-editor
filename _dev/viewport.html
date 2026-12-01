@@ -10,11 +10,12 @@
 </style>
 </head>
 <body>
-<iframe id="f" src="../?v=vp"></iframe>
+<iframe id="f"></iframe>
 <script>
   var p = new URLSearchParams(location.search);
   var w = Number(p.get('w') || 1440), h = Number(p.get('h') || 900);
   var f = document.getElementById('f');
+  f.src = '../?v=' + (p.get('v') || Date.now());
   f.width = w; f.height = h;
   f.style.width = w + 'px'; f.style.height = h + 'px';
 </script>
