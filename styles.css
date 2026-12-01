@@ -60,7 +60,10 @@ body {
 html.lang-en body { letter-spacing: normal; }
 @media (max-width: 520px) {
   .app-header { gap: 10px; }
-  .header-right { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
+  .brand h1 { font-size: 19px; }
+  .header-right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+  .lang-switch { flex: 0 0 auto; }
+  .badges .badge.gray { display: none; }
 }
 
 /* cards */
