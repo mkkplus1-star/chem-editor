@@ -529,6 +529,7 @@
     t: t,
     set: set,
     apply: apply,
+    detect: detect,
     onChange: function (fn) { if (typeof fn === 'function') listeners.push(fn); },
     missing: missing,
     dict: EN
