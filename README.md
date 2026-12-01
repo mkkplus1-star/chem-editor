@@ -10,13 +10,14 @@
 
 ```
 chem-editor/
-├── index.html                # 화면(레이아웃) — 한국어 UI + 도구 팔레트
+├── index.html                # 화면(레이아웃) — 한국어/영어 UI + 도구 팔레트
 ├── styles.css                # 스타일 (반응형: 데스크톱 2단 / 모바일 1단)
+├── i18n.js                   # 한/EN 사전·전환 (localStorage 'chemEditorLang')
 ├── app.js                    # 검색·물성 조회·팔레트·클립보드·에디터 연동
 ├── data/compounds.js         # 내장 화합물 사전 230종 (PubChem에서 검증해 생성)
 ├── ketcher/                  # 구조 편집기 엔진 (Ketcher 3.21.0 standalone, Apache-2.0)
 │   ├── index.html
-│   ├── bridge.js             # Ketcher 기본 툴바 숨김 + 한국어 문구 + 도구 API 브리지
+│   ├── bridge.js             # Ketcher 기본 툴바 숨김 + 한/영 문구 전환 + 도구 API 브리지
 │   ├── LICENSE
 │   └── static/...
 └── screenshots/              # 미리보기 이미지(데스크톱/전체/모바일)
@@ -24,6 +25,15 @@ chem-editor/
 
 - `ketcher/` 폴더는 지우거나 옮기지 마세요. `index.html`이 `ketcher/index.html`을 iframe으로 불러옵니다.
 - 폴더 전체를 웹서버 루트 하위 아무 경로에나 올려도 됩니다(모든 경로가 상대 경로).
+
+## 한/EN 이중 언어
+
+- 헤더 우측 `한 / EN` 토글로 새로고침 없이 전체 UI 언어가 바뀌고, 고른 언어는 브라우저에 저장됩니다(`localStorage: chemEditorLang`).
+- 저장된 값이 없으면 `navigator.language`가 `ko`로 시작할 때 한국어, 그 외에는 영어로 엽니다.
+- 번역 대상: 상단 바·좌우 툴바 버튼/툴팁, n각 고리 팝업, 캔버스 우클릭 메뉴(Ketcher 브리지), 주기율표·직접 입력 모달,
+  상태바·단축키 안내·토스트, 모바일 5개 탭, 물성 패널, 안내 카드.
+- 화합물 이름은 한국어 UI에서 한국어 이름을, 영어 UI에서 영어 이름(`aspirin`, `PGMEA` 등)을 앞세웁니다.
+- JS에서 문구를 만들 때는 `I18N.t('한국어 {변수}', {변수: 값})`, 정적 HTML은 한국어를 그대로 두고 필요한 곳에 `data-en`을 씁니다.
 
 ## 배포 방법 (GitHub Pages)
 
