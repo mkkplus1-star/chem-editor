@@ -64,9 +64,6 @@ html.lang-en body { letter-spacing: normal; }
   .header-right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
   .lang-switch { flex: 0 0 auto; }
   .badges .badge.gray { display: none; }
-  /* 모바일 5개 탭이 한 줄에 다 들어가도록 */
-  .mob-tabs { gap: 3px; padding: 6px 8px; }
-  .mob-tab { font-size: 11px; padding: 4px 8px; }
 }
 
 /* cards */
@@ -220,7 +217,8 @@ html.lang-en body { letter-spacing: normal; }
   .editor-host { height: 460px; }
 }
 @media (max-width: 780px) {
-  .mob-tabs { display: flex; }
+  .mob-tabs { display: flex; gap: 3px; }
+  .mob-tab { font-size: 11px; padding: 4px 8px; }
   .tool-strip { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; -webkit-overflow-scrolling: touch; }
   .ts-group { flex-wrap: nowrap; flex: 0 0 auto; }
   .tb { flex: 0 0 auto; padding: 4px 6px; font-size: 11px; }
