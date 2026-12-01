@@ -479,7 +479,9 @@
       var v = String(e.node.nodeValue);
       var target = lang === 'en' ? e.en : e.ko;
       if (v.trim() === target) return;
-      e.node.nodeValue = v.replace(e.ko, target);
+      /* 앞뒤 공백은 그대로 두고 글자만 바꿈 (영어↔한국어 양방향) */
+      var trimmed = v.trim();
+      e.node.nodeValue = trimmed ? v.replace(trimmed, target) : target;
     });
     reg.attrs.forEach(function (a) {
       if (!a.el.isConnected) return;
