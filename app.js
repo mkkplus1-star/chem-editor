@@ -498,6 +498,19 @@
 
   function ketcherApi() { return state.ketcher; }
 
+  /* 화면에 보이는 그대로의 구조 SVG — Ketcher iframe 안에서 캔버스를 그대로 떠 옵니다.
+   * (Ketcher generateImage 는 Indigo 로 다시 그려 표기·비율이 달라집니다) */
+  function canvasSvgText() {
+    var c = chem();
+    if (!c || typeof c.exportSvg !== 'function') return '';
+    try { return c.exportSvg() || ''; } catch (e) { return ''; }
+  }
+
+  function canvasSvgBlob() {
+    var text = canvasSvgText();
+    return text ? new Blob([text], { type: 'image/svg+xml' }) : null;
+  }
+
   function spaced(minGap) {
     var last = 0;
     return function (fn) {
@@ -916,7 +929,7 @@
     try { smiles = await getSmiles(); } catch (e) {}
     state.clip = { mol: mol, smiles: smiles, partial: partial, at: Date.now() };
 
-    var blob = await structurePng(k, mol);
+    var blob = await structurePng(k, mol, partial);
     if (!blob) { toast(T('이미지를 만들지 못했습니다'), 'err'); return false; }
     state.lastPng = { size: blob.size, type: blob.type };
 
@@ -954,7 +967,14 @@
   var CLIP_SUPERSAMPLE = 3;
   var CLIP_MAX_SUPER_PX = 2600;
 
-  async function structurePng(k, mol) {
+  async function structurePng(k, mol, partial) {
+    /* 1순위: 화면과 똑같이 생긴 캔버스 SVG (ChemDraw 표기·비율 그대로).
+     * 선택한 일부만 복사할 때는 캔버스에 다른 원자도 같이 있으므로 기존 경로를 씁니다. */
+    var canvasSvg = partial ? null : canvasSvgBlob();
+    if (canvasSvg) {
+      var ready = await rasterizePng(canvasSvg);
+      if (ready) return ready;
+    }
     var svg = await gate(function () { return k.generateImage(mol, { outputFormat: 'svg' }); }).catch(function () { return null; });
     if (svg) {
       var png = await rasterizePng(svg);
@@ -1201,6 +1221,21 @@
   function exportImage(fmt) {
     if (!needEditor()) return;
     var k = state.ketcher;
+    var canvasSvg = canvasSvgBlob();
+    if (canvasSvg) {
+      var ready = fmt === 'svg' ? Promise.resolve(canvasSvg) : rasterizePng(canvasSvg);
+      ready.then(function (blob) {
+        if (!blob || !blob.size) throw new Error(T('빈 이미지'));
+        download(blob, fileBase() + '.' + fmt);
+        toast(T('{fmt} 이미지를 저장했습니다', { fmt: fmt.toUpperCase() }));
+      }).catch(function () { exportImageIndigo(k, fmt); });
+      return;
+    }
+    exportImageIndigo(k, fmt);
+  }
+
+  /* 캔버스 SVG 를 못 얻었을 때만 쓰는 예비 경로 (Ketcher 기본 생성기) */
+  function exportImageIndigo(k, fmt) {
     getMol(false).then(function (mol) {
       if (!mol) throw new Error(T('구조를 읽지 못했습니다'));
       return gate(function () { return k.generateImage(mol, { outputFormat: fmt, backgroundColor: '255,255,255' }); });

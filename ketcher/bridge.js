@@ -516,6 +516,285 @@
     try { ed.render.update(); } catch (e2) {}
   }
 
+  /* ------------------------------------------------- ChemDraw 원자 표기 규칙
+   * Ketcher 기본값은 결합이 하나도 없는 고립 원자에도 암시적 수소를 붙여
+   * N → NH3, O → H2O 로 그립니다. 또 탄소에 전하를 주면 숨겨져 있던 C 가
+   * 나타나고, 원소 도구로 C 를 직접 지정해도 라벨이 보이지 않습니다.
+   * ChemDraw(ACS Document 1996) 기준은 다음과 같아서, 원자 렌더러(show)를 감싸
+   * 그리는 순간에만 값을 바꿔 끼웁니다 (모델·SMILES·MOL 은 건드리지 않습니다).
+   *   · 고립 원자(결합 0개)      → 기호만 (N, O, S, P …)
+   *   · 골격 탄소의 전하          → C 없이 +/− 기호만
+   *   · 원소 도구로 지정한 탄소   → C 라벨 표시
+   *   · 결합이 있는 헤테로 원자   → OH·NH2·SH 등 (Ketcher 기본 동작 그대로)
+   */
+  var explicitLabelAtoms = new WeakSet();   /* 원소 도구로 C 를 직접 지정한 원자 (원자 객체 기준) */
+  var atomRuleTimer = 0;
+
+  function isCarbon(atom) {
+    return !!atom && String(atom.label) === 'C';
+  }
+
+  function isExplicitAtom(atom) {
+    try { return !!atom && explicitLabelAtoms.has(atom); } catch (e) { return false; }
+  }
+
+  /* ChemDraw 로 보면 라벨 없이 골격선만 남는 탄소 (별칭·동위원소·라디칼 등이 없음) */
+  function isSkeletalCarbon(atom) {
+    if (!isCarbon(atom) || isExplicitAtom(atom)) return false;
+    if (!atom.charge) return false;                 /* 전하가 없으면 지금처럼 숨김 */
+    if (atom.alias || atom.isotope !== null || atom.radical || atom.atomList ||
+        atom.rglabel !== null || atom.attachmentPoints) return false;
+    return true;
+  }
+
+  function isExplicitCarbon(atom) {
+    return isCarbon(atom) && isExplicitAtom(atom);
+  }
+
+  /* 원자 렌더러 클래스는 첫 원자가 그려질 때 비로소 인스턴스가 생깁니다.
+   * 그래서 인스턴스를 얻는 즉시 그 클래스의 show 를 한 번만 감싸고, 이후 모든
+   * 원자·수출 이미지가 같은 규칙으로 그려지게 합니다. */
+  function patchRendererProto(map) {
+    if (!map || typeof map.forEach !== 'function') return false;
+    var inst = null;
+    map.forEach(function (v) { if (!inst) inst = v; });
+    if (!inst) return false;
+    var proto = Object.getPrototypeOf(inst);
+    if (!proto || typeof proto.show !== 'function') return false;
+    if (proto.__chemDrawAtomRules) return true;
+
+    var original = proto.show;
+    proto.show = function (ctab, id, options) {
+      var atom = null;
+      try { atom = ctab.molecule.atoms.get(id); } catch (e) { atom = null; }
+      if (!atom) return original.call(this, ctab, id, options);
+
+      var bonds = atom.neighbors ? atom.neighbors.length : 0;
+      var opts = options;
+      var prevAlias = atom.alias;
+      var hadAlias = prevAlias !== null && prevAlias !== undefined;
+      var aliasSet = false;
+      var bareCharge = false;
+      try {
+        if (bonds === 0 && options && options.showHydrogenLabels && options.showHydrogenLabels !== 'off') {
+          /* 고립 원자: 이 원자만 수소 라벨을 끕니다. 라벨 자체는 '(결합 0개)' 규칙으로 유지됩니다. */
+          opts = Object.create(options);
+          opts.showHydrogenLabels = 'off';
+        } else if (isSkeletalCarbon(atom)) {
+          /* 골격 탄소의 전하: 폭 0 라벨을 세우고, 전하 기호만 꼭짓점 바깥으로 살짝 띄워 그립니다. */
+          atom.alias = '\u200b';
+          aliasSet = true;
+          bareCharge = true;
+        } else if (isExplicitCarbon(atom)) {
+          /* 원소 도구로 직접 지정한 탄소: 별칭을 자기 기호로 두어 C 를 표시합니다. */
+          atom.alias = String(atom.label);
+          aliasSet = true;
+        }
+        if (bareCharge && ctab.render && ctab.render.paper) {
+          return drawWithLiftedCharge(original, this, ctab, id, opts);
+        }
+        return original.call(this, ctab, id, opts);
+      } finally {
+        if (aliasSet) {
+          if (hadAlias) atom.alias = prevAlias;
+          else { try { delete atom.alias; } catch (e2) { atom.alias = ''; } }
+        }
+      }
+    };
+    proto.__chemDrawAtomRules = true;
+
+    /* ChemDraw 는 탄소 전하를 원자 꼭짓점 바깥(위쪽)에 작게 붙입니다.
+     * Ketcher 는 전하를 원자 높이에 그리므로, 그리는 동안 paper.text 를 잡아
+     * 전하 기호만 위로 올립니다. */
+    function drawWithLiftedCharge(draw, self, ctab, id, opts) {
+      var paper = ctab.render.paper;
+      var text = paper.text;
+      var lift = Math.round((opts.fontszInPx || 13) * 0.6);
+      paper.text = function (x, y, str) {
+        var t = text.apply(paper, arguments);
+        if (str === '+' || str === '\u2013' || str === '\u2212' || str === '-') {
+          try {
+            var by = parseFloat(t.attr('y'));
+            if (isFinite(by)) t.attr({ y: by - lift });
+          } catch (e) {}
+        }
+        return t;
+      };
+      try { return draw.call(self, ctab, id, opts); }
+      finally { paper.text = text; }
+    }
+    return true;
+  }
+
+  function patchedNow(map) {
+    try { return patchRendererProto(map); } catch (e) { return false; }
+  }
+
+  /* 첫 원자가 그려지기 직전(showAtoms)에 규칙을 걸어 두어, 화면에 NH3 가
+   * 한 프레임이라도 스쳐 지나가지 않게 합니다. */
+  function installAtomRules() {
+    var ed = window.ketcher && window.ketcher.editor;
+    if (!ed || !ed.render || !ed.render.ctab) return;
+    var Ctab = ed.render.ctab.constructor;
+    try {
+      if (Ctab && Ctab.prototype && typeof Ctab.prototype.showAtoms === 'function' && !Ctab.prototype.__chemDrawHook) {
+        var showAtoms = Ctab.prototype.showAtoms;
+        Ctab.prototype.showAtoms = function () {
+          patchedNow(this.atoms);
+          return showAtoms.apply(this, arguments);
+        };
+        Ctab.prototype.__chemDrawHook = true;
+      }
+    } catch (e) { /* 훅을 못 걸어도 아래 재시도가 처리합니다 */ }
+
+    if (patchedNow(ed.render.ctab.atoms)) { refreshRender(ed); return; }
+    if (atomRuleTimer) return;
+    var started = Date.now();
+    atomRuleTimer = setInterval(function () {
+      var done = false;
+      try { done = patchedNow(window.ketcher.editor.render.ctab.atoms); } catch (e) { done = false; }
+      if (done) { refreshRender(window.ketcher.editor); clearInterval(atomRuleTimer); atomRuleTimer = 0; return; }
+      if (Date.now() - started > 120000) { clearInterval(atomRuleTimer); atomRuleTimer = 0; }
+    }, 150);
+  }
+
+  /* 원소 도구(C)로 기존 탄소를 직접 찍으면 C 라벨을 남깁니다 — ChemDraw 와 같습니다.
+   * 원자 도구는 라벨 없는 탄소 위에서도 미리보기 라벨만 띄우므로, 클릭 좌표로 가장 가까운
+   * 원자를 찾아 표시해 둡니다. */
+  function onAtomToolMouseDown(e) {
+    if (e.button !== 0 || !ready) return;
+    if (!document.querySelector('[data-testid="C-button"].selected')) return;
+    var ed = window.ketcher && window.ketcher.editor;
+    var svg = canvasSvg();
+    if (!ed || !svg) return;
+    var p = pageToMol(ed, svg.getBoundingClientRect(), e.clientX, e.clientY);
+    if (!p) return;
+
+    /* 원자 도구는 라벨이 없는 탄소 위에서도 포인터 아래 원자에 미리보기 라벨만 띄우므로
+     * DOM 대상 대신 좌표로 가장 가까운 원자를 찾습니다. */
+    var best = -1, bestD = 0.55;
+    try {
+      ed.struct().atoms.forEach(function (a, id) {
+        var pp = a && a.pp;
+        if (!pp) return;
+        var d = Math.sqrt((pp.x - p.x) * (pp.x - p.x) + (pp.y - p.y) * (pp.y - p.y));
+        if (d <= bestD) { bestD = d; best = id; }
+      });
+    } catch (e2) { best = -1; }
+    if (best < 0) return;
+
+    var atom = chemAtom(ed, best);
+    if (!isCarbon(atom)) return;
+    try { explicitLabelAtoms.add(atom); } catch (e3) { return; }
+    setTimeout(function () {
+      if (!ed) return;
+      try { ed.render.ctab.atoms.get(best).showLabel = true; } catch (e2) {}
+      refreshRender(ed);
+    }, 20);
+  }
+
+  /* --------------------------------------------------------- 내보내기용 SVG
+   * Ketcher 의 generateImage 는 Indigo( WASM )로 다시 그리기 때문에 캔버스와
+   * 표기·비율이 달라집니다 (예: 고립 O → H2O, 탄소 전하 → C+H).
+   * 화면에 보이는 그대로를 내보내기 위해 캔버스 SVG 를 내용 크기에 맞게 잘라
+   * 넘깁니다. 선택 표시는 잠시 지웠다가 되돌립니다.
+   */
+  var EXPORT_PX_PER_UNIT = 4.5;   /* 캔버스 사용자 단위(200% 화면) → 내보내기 픽셀 */
+
+  function exportSvg() {
+    var ed = window.ketcher && window.ketcher.editor;
+    var svg = canvasSvg();
+    if (!ed || !svg) return null;
+
+    var savedSelection = null;
+    try {
+      var sel = ed.selection();
+      if (sel && sel.atoms && (sel.atoms.length || sel.atoms.size)) {
+        savedSelection = (sel.atoms.length !== undefined) ? sel.atoms.slice() : Array.from(sel.atoms);
+        ed.selection(null);
+        refreshRender(ed);
+      }
+    } catch (e) { savedSelection = null; }
+
+    try {
+      var kids = svg.children;
+      var content = [];
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      var defs = null;
+
+      /* 요소마다 자기 transform(예: H·첨자 배치)이 걸려 있어 getBBox 는 실제 위치를
+       * 반영하지 못합니다. 화면 좌표로 재고 viewBox 좌표로 되돌려 씨서 계산합니다. */
+      var rect = svg.getBoundingClientRect();
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      var kx = (vb && rect.width) ? vb.width / rect.width : 1;
+      var ky = (vb && rect.height) ? vb.height / rect.height : 1;
+      var ox = vb ? vb.x : 0, oy = vb ? vb.y : 0;
+
+      /* 선택·호버 색은 화면 전용이므로 내보내기에서는 빼버립니다. */
+      var style = ed.render.options || {};
+      var plates = {};
+      [style.hoverStyle, style.selectionStyle].forEach(function (st) {
+        if (st && st.fill) plates[String(st.fill).toLowerCase()] = 1;
+      });
+
+      for (var i = 0; i < kids.length; i++) {
+        var node = kids[i];
+        if (node.tagName === 'defs') { if (node.children.length) defs = node; continue; }
+        if (node.tagName === 'desc') continue;
+        if (/Layer$/.test(node.getAttribute('class') || '')) continue;   /* 레이어 표시용 빈 사각형 */
+        var op = node.getAttribute('opacity');
+        if (op !== null && parseFloat(op) < 0.9) continue;                /* 원자 도구의 미리보기 등 반투명 오버레이 */
+        var fill = (node.getAttribute('fill') || '').toLowerCase();
+        if (fill && plates[fill]) continue;                                /* 선택·호버 판 */
+        var nb = null;
+        try { nb = node.getBoundingClientRect(); } catch (e) { nb = null; }
+        if (!nb || (!nb.width && !nb.height)) continue;
+        var x0 = ox + (nb.left - rect.left) * kx;
+        var y0 = oy + (nb.top - rect.top) * ky;
+        var x1 = x0 + nb.width * kx;
+        var y1 = y0 + nb.height * ky;
+        if (x0 < minX) minX = x0;
+        if (y0 < minY) minY = y0;
+        if (x1 > maxX) maxX = x1;
+        if (y1 > maxY) maxY = y1;
+        content.push(node);
+      }
+      if (!content.length) return null;
+
+      var pad = 7;
+      minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+      var w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
+
+      /* 캔버스는 200%(zoom 2)로 그려지므로 사용자 단위 = 2× ACS 크기입니다.
+       * 픽셀 크기는 기존 내보내기(Indigo)와 같은 정도로 맞춥니다 — PPT·블로그에
+       * 넣어 온 크기가 갑자기 작아지지 않도록요. */
+      var px = EXPORT_PX_PER_UNIT;
+
+      var out = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      out.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      out.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+      out.setAttribute('viewBox', minX.toFixed(2) + ' ' + minY.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2));
+      out.setAttribute('width', Math.round(w * px));
+      out.setAttribute('height', Math.round(h * px));
+
+      var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('x', minX.toFixed(2));
+      bg.setAttribute('y', minY.toFixed(2));
+      bg.setAttribute('width', w.toFixed(2));
+      bg.setAttribute('height', h.toFixed(2));
+      bg.setAttribute('fill', '#ffffff');
+      out.appendChild(bg);
+      if (defs) out.appendChild(defs.cloneNode(true));
+      for (var j = 0; j < content.length; j++) out.appendChild(content[j].cloneNode(true));
+
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out);
+    } finally {
+      if (savedSelection) {
+        try { ed.selection({ atoms: savedSelection }); refreshRender(ed); } catch (e2) {}
+      }
+    }
+  }
+
   function applyDragDelta(st) {
     var ed = st.ed;
     for (var i = 0; i < st.ids.length; i++) {
@@ -716,8 +995,7 @@
     reactionArrow: function () { return fire(kq('left', 'reaction-arrow-open-angle')); },
     charge: function (sign) { return fire(kq('left', sign === '-' ? 'charge-minus' : 'charge-plus')); },
 
-    activeTool: function () {
-      if (!main.left) return null;
+    activeTool: function () {      if (!main.left) return null;
       var btn = main.left.querySelector('button[class*="selected"]');
       return btn ? btn.getAttribute('data-testid') : null;
     },
@@ -727,7 +1005,19 @@
       if (!el) return null;
       var r = el.getBoundingClientRect();
       return { width: r.width, height: r.height };
-    }
+    },
+
+    /* 진단용: 원소 도구로 C 를 직접 지정한 원자 수 */
+    explicitLabelAtoms: function () {
+      var n = 0;
+      try {
+        window.ketcher.editor.struct().atoms.forEach(function (a) { if (isExplicitAtom(a)) n++; });
+      } catch (e) {}
+      return n;
+    },
+
+    /* 내보내기: 화면에 보이는 그대로의 구조 SVG 문자열 (없으면 null) */
+    exportSvg: exportSvg
   };
 
   /* ---------------------------------------------------------------- 초기화 루프 */
@@ -743,6 +1033,8 @@
         watchTranslation();
         translateNode(document.body);
         document.addEventListener('mousedown', onDocMouseDown, true);
+        document.addEventListener('mousedown', onAtomToolMouseDown, true);
+        installAtomRules();
         window.dispatchEvent(new Event('resize'));
         return;
       }
