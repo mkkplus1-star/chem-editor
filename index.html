@@ -341,7 +341,7 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
   </section>
 
   <style>
-  .prg-cta{max-width:1400px;margin:26px auto 0}
+  .prg-cta{max-width:1400px;margin:26px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
   .prg-cta a{display:flex;align-items:center;gap:14px;padding:15px 18px;background:#fffaef;border:1px solid #f1dcae;border-left:4px solid #f0a92b;border-radius:14px;text-decoration:none;color:#1b2a3a;transition:transform .15s ease,box-shadow .15s ease}
   .prg-cta a:hover,.prg-cta a:focus-visible{transform:translateY(-1px);box-shadow:0 10px 24px -14px rgba(15,23,42,.35);outline:none}
   .prg-cta .ico{font-size:23px;line-height:1;flex:0 0 auto}
@@ -349,6 +349,10 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
   .prg-cta .txt b{display:block;font-size:15px;letter-spacing:-.01em}
   .prg-cta .txt span{display:block;margin-top:3px;font-size:13px;line-height:1.5;color:#6b6149}
   .prg-cta .go{flex:0 0 auto;padding:9px 14px;border-radius:999px;background:#f0a92b;color:#2a1c00;font-size:13px;font-weight:700;white-space:nowrap}
+  .prg-cta a.chem{background:#f1f8fd;border-color:#c9e3f7;border-left-color:#0891b2}
+  .prg-cta a.chem .txt span{color:#4a6478}
+  .prg-cta a.chem .go{background:#0891b2;color:#fff}
+  @media(max-width:760px){.prg-cta{grid-template-columns:1fr}}
   @media(max-width:560px){.prg-cta a{flex-wrap:wrap;align-items:flex-start;gap:8px 12px}.prg-cta .txt{flex:1 1 200px}.prg-cta .go{width:100%;text-align:center}}
   </style>
   <section class="prg-cta" aria-label="웹게임 안내">
@@ -357,6 +361,14 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <span class="txt">
         <b data-en="Take a break · Grow a Pro Reporter">잠깐 쉬어가기 · 프로신고러 키우기</b>
         <span data-en="Bust illegal parking and littering villains, and grow from jobless to president. A law-quiz life simulation game.">불법 주정차·꽁초 투기 빌런을 잡고 백수에서 대통령까지. 법령 퀴즈 생활 시뮬레이션 게임.</span>
+      </span>
+      <span class="go" data-en="Play the game →">게임 하러 가기 →</span>
+    </a>
+    <a class="chem" href="https://mkkplus1-star.github.io/chem-career-game/" target="_blank" rel="noopener">
+      <span class="ico" aria-hidden="true">🧪</span>
+      <span class="txt">
+        <b data-en="Take a break · Grow a Chemistry Career">잠깐 쉬어가기 · 화학 전공 커리어 키우기</b>
+        <span data-en="From chemistry freshman to group CEO, endowed chair professor or Nobel laureate. A career simulation where chemistry quizzes open your major, certifications and job gates.">화학 전공 신입생에서 그룹 CEO·석좌교수·노벨화학상까지. 화학 퀴즈로 학점·자격증·취업 관문을 뚫는 커리어 시뮬레이션 게임.</span>
       </span>
       <span class="go" data-en="Play the game →">게임 하러 가기 →</span>
     </a>
@@ -371,6 +383,8 @@ gtag('event','affiliate_click',{link_url:h,page_path:location.pathname,link_text
       <a href="https://www.youtube.com/@chemtechnote" target="_blank" rel="noopener">케미테크 노트 유튜브 ↗</a>
       <i>·</i>
       <a href="https://mkkplus1-star.github.io/pro-reporter-game/" target="_blank" rel="noopener">🎮 프로신고러 키우기 ↗</a>
+      <i>·</i>
+      <a href="https://mkkplus1-star.github.io/chem-career-game/" target="_blank" rel="noopener" data-en="🧪 Grow a Chemistry Career ↗">🧪 화학 전공 커리어 키우기 ↗</a>
       <i>·</i>
       <a href="https://mkkplus1-star.github.io/privacy.html">개인정보처리방침</a>
       <i>·</i>
